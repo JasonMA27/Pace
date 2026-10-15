@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'screens/focus_screen.dart';
 // 내가 만든 FocusScreen 화면 파일을 가져와요. 아래에서 FocusScreen이라는 이름을 쓰려고요.
 
+import 'Pages/widgets/nav_bar.dart';
+
 void main() {
 // 모든 Dart 앱은 main 함수부터 시작해요. void는 "결과를 돌려주지 않아요"예요.
   runApp(const PaceApp());
@@ -16,6 +18,33 @@ class PaceApp extends StatelessWidget {
 
   const PaceApp({super.key});
 // 부품을 만드는 방법이에요. key는 Flutter가 부품을 구별하려고 붙이는 이름표인데, 부모(super)에게 그냥 넘겨요.
+  // This widget is the root of your application.
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Flutter Demo',
+      theme: ThemeData(
+        // This is the theme of your application.
+        //
+        // TRY THIS: Try running your application with "flutter run". You'll see
+        // the application has a purple toolbar. Then, without quitting the app,
+        // try changing the seedColor in the colorScheme below to Colors.green
+        // and then invoke "hot reload" (save your changes or press the "hot
+        // reload" button in a Flutter-supported IDE, or press "r" if you used
+        // the command line to start the app).
+        //
+        // Notice that the counter didn't reset back to zero; the application
+        // state is not lost during the reload. To reset the state, use hot
+        // restart instead.
+        //
+        // This works for code too, not just values: Most code changes can be
+        // tested with just a hot reload.
+        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+      ),
+      home: const GoogleBottomBar(),
+    );
+  }
+}
 
   @override
 // "부모가 정해 둔 build 함수를 내 방식으로 다시 쓸게요"라는 표시예요.
