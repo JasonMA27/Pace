@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'Pages/widgets/navBar.dart';
+
+import 'Pages/widgets/nav_bar.dart';
 
 void main() {
   runApp(const MyApp());
