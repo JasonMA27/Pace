@@ -3,25 +3,22 @@ import 'package:flutter/material.dart';
 
 import 'screens/focus_screen.dart';
 // 내가 만든 FocusScreen 화면 파일을 가져와요. 아래에서 FocusScreen이라는 이름을 쓰려고요.
+import 'screens/calendar_screen.dart';
 
 import 'Pages/widgets/nav_bar.dart';
 
 void main() {
-// 모든 Dart 앱은 main 함수부터 시작해요. void는 "결과를 돌려주지 않아요"예요.
-  runApp(const PaceApp());
-// runApp: 앱을 실제로 켜요. 괄호 안의 PaceApp이 앱의 맨 위 부품이에요.
+  runApp(const MainApp());
 }
 // main 끝이에요.
 
-class PaceApp extends StatelessWidget {
-// PaceApp이라는 부품을 만들어요. StatelessWidget은 "중간에 안 변하는 부품"이라는 뜻이에요.
+class MainApp extends StatelessWidget {
+  const MainApp({super.key});
 
-  const PaceApp({super.key});
-// 부품을 만드는 방법이에요. key는 Flutter가 부품을 구별하려고 붙이는 이름표인데, 부모(super)에게 그냥 넘겨요.
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      home: const CalendarScreen(),
       title: 'Flutter Demo',
       theme: ThemeData(
         // This is the theme of your application.
@@ -81,3 +78,4 @@ class PaceApp extends StatelessWidget {
 // build 끝.
 }
 // PaceApp 끝.
+}
