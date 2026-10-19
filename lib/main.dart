@@ -3,9 +3,8 @@ import 'package:flutter/material.dart';
 
 import 'screens/focus_screen.dart';
 // 내가 만든 FocusScreen 화면 파일을 가져와요. 아래에서 FocusScreen이라는 이름을 쓰려고요.
-import 'screens/calendar_screen.dart';
 
-import 'Pages/widgets/nav_bar.dart';
+import 'widgets/nav_bar.dart';
 
 void main() {
   runApp(const MainApp());
@@ -18,8 +17,8 @@ class MainApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      home: const CalendarScreen(),
-      title: 'Flutter Demo',
+      home: const GoogleBottomBar(),
+      title: 'Pace',
       theme: ThemeData(
         // This is the theme of your application.
         //
@@ -38,7 +37,6 @@ class MainApp extends StatelessWidget {
         // tested with just a hot reload.
         colorScheme: .fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: const GoogleBottomBar(),
     );
   }
 }
@@ -76,6 +74,3 @@ class MainApp extends StatelessWidget {
 // MaterialApp 끝.
   }
 // build 끝.
-}
-// PaceApp 끝.
-}
