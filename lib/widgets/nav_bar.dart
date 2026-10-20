@@ -20,7 +20,7 @@ class _GoogleBottomBarState extends State<GoogleBottomBar> {
   final List<Widget> screens = [
     const FocusScreen(),
     const CalendarScreen(),
-    const ReminderScreen(taskTitle: 'Sit at your desk and open the assignment file'),
+    const ReminderScreen(taskTitle: 'hi'),
     const ProfilePage1(), 
   ];
 
