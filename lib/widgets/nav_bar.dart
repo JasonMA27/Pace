@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:salomon_bottom_bar/salomon_bottom_bar.dart';
+import '../pace_auth.dart';
 
 import '../screens/calendar_screen.dart';
 import '../screens/focus_screen.dart';
 import '../screens/profile_page.dart';
-import '../screens/reminder_screen.dart';
+import '../screens/welcome_screen.dart';
 
 class GoogleBottomBar extends StatefulWidget {
   const GoogleBottomBar({super.key});
@@ -20,7 +21,7 @@ class _GoogleBottomBarState extends State<GoogleBottomBar> {
   final List<Widget> screens = [
     const FocusScreen(),
     const CalendarScreen(),
-    const ReminderScreen(taskTitle: 'finish task'),
+    WelcomePage(auth: DemoAuth()),
     const ProfilePage1(), 
   ];
 
@@ -60,7 +61,7 @@ final _navBarItems = [
   ),
   SalomonBottomBarItem(
     icon: const Icon(Icons.notifications),
-    title: const Text("Reminders"),
+    title: const Text("Welcome"),
     selectedColor: Colors.orange,
   ),
   SalomonBottomBarItem(
