@@ -1,14 +1,190 @@
 import 'package:flutter/material.dart';
+import '../models/task_step.dart';
 
-class CalendarScreen extends StatelessWidget { // make this stateful eventually
+class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key});
 
   @override
-Widget build(BuildContext context) {
+  State<CalendarScreen> createState() => _CalendarScreenState();
+}
 
-//code for determining the calendar structure for a given month
-DateTime today = DateTime.now(); // gets the current time
-DateTime month = DateTime(today.year, today.month, 1); // sets the starting point of the month
+class _CalendarScreenState extends State<CalendarScreen> {
+
+// code for determining the calendar structure for a given month
+  DateTime today = DateTime.now(); // gets the current time
+  DateTime month = DateTime(DateTime.now().year, DateTime.now().month, 1); // sets the starting point of the month
+
+void nextMonth() { // goes to the next month
+  setState(() {
+    month = DateTime(month.year, month.month + 1, 1);
+  });
+}
+
+void previousMonth() { // goes to the previous month
+  setState(() {
+    month = DateTime(month.year, month.month - 1, 1);
+  });
+}
+
+  // Tasks grouped by date
+  final Map<String, List<TaskStep>> _tasksByDate = {};
+
+  // Converts a date into a consistent key, e.g. 2026-10-22
+  String _dateKey(DateTime date) {
+    return '${date.year}-'
+        '${date.month.toString().padLeft(2, '0')}-'
+        '${date.day.toString().padLeft(2, '0')}';
+  }
+
+  DateTime _dateOnly(DateTime date) {
+    return DateTime(date.year, date.month, date.day);
+  }
+
+Future<void> _showDayDialog(DateTime selectedDate) async {
+  final String key = _dateKey(selectedDate);
+
+  final bool isPast = _dateOnly(selectedDate)
+      .isBefore(_dateOnly(DateTime.now()));
+
+  final titleController = TextEditingController();
+  final timeController = TextEditingController(text: TimeOfDay.now().format(context)
+  );
+
+  // TaskStep expects time in HH:mm format.
+  // Use a 24-hour default instead of the localized display format.
+  final now = DateTime.now();
+  timeController.text =
+      '${now.hour.toString().padLeft(2, '0')}:'
+      '${now.minute.toString().padLeft(2, '0')}';
+
+  await showDialog<void>(
+    context: context,
+    builder: (dialogContext) {
+      return StatefulBuilder(
+        builder: (context, setDialogState) {
+          final tasks = _tasksByDate[key] ?? [];
+
+          return AlertDialog(
+            title: Text(
+              '${selectedDate.month}/'
+              '${selectedDate.day}/'
+              '${selectedDate.year}',
+            ),
+
+            content: SizedBox(
+              width: 350,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isPast
+                          ? 'Task history:'
+                          : 'Tasks for this day',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    if (tasks.isEmpty)
+                      const Text('No tasks recorded this day.')
+                    else
+                      ...tasks.map(
+                        (task) => ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(task.title),
+                          leading: Text(task.time),
+                        ),
+                      ),
+
+                    // Past dates are read-only.
+                    if (!isPast) ...[
+                      const Divider(height: 24),
+
+                      TextField(
+                        controller: titleController,
+                        decoration: const InputDecoration(
+                          labelText: 'Task name',
+                          hintText: 'e.g. Complete homework',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      TextField(
+                        // removed: controller: timeController, may need to add back later
+                        keyboardType: TextInputType.datetime,
+                        decoration: const InputDecoration(
+                          labelText: 'Time (HH:mm)',
+                          hintText: 'e.g. 14:30',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(dialogContext).pop();
+                },
+                child: const Text('Close'),
+              ),
+
+              if (!isPast)
+                ElevatedButton(
+                  onPressed: () {
+                    final title = titleController.text.trim();
+                    final time = timeController.text.trim();
+
+                    if (title.isEmpty || time.isEmpty) {
+                      return;
+                    }
+
+                    setState(() {
+                      _tasksByDate.putIfAbsent(
+                        key,
+                        () => <TaskStep>[],
+                      );
+
+                      _tasksByDate[key]!.add(
+                        TaskStep(
+                          time: time,
+                          title: title,
+                        ),
+                      );
+                    });
+
+                    // Refresh the open dialog.
+                    setDialogState(() {});
+
+                    titleController.clear();
+                    timeController.text =
+                        '${now.hour.toString().padLeft(2, '0')}:'
+                        '${now.minute.toString().padLeft(2, '0')}';
+                  },
+                  child: const Text('Add task'),
+                ),
+            ],
+          );
+        },
+      );
+    },
+  );
+
+  titleController.dispose();
+  timeController.dispose();
+}
+
+  @override
+Widget build(BuildContext context) {
 
 // converts the month number to a string for a dynamic header
 String monthName = '';
@@ -65,12 +241,40 @@ int daysInMonth = DateTime(month.year, month.month + 1, 0).day; // determines th
         child: Column (children: [
 
       SizedBox(height: 30),
+    Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+
+          InkWell( // arrow to traverse to the previous month
+  onTap: previousMonth,
+  child: const Padding(
+    padding: EdgeInsets.all(8.0),
+    child: Icon(
+      Icons.chevron_left, // arrow icon
+      size: 32,
+    ),
+  ),
+),
+
 
         Text(
   '$monthName, ${month.year}',
   style: TextStyle(
     fontSize: 24,
   ),
+),
+
+          InkWell( // arrow to traverse to the next month
+  onTap: nextMonth,
+  child: const Padding(
+    padding: EdgeInsets.all(8.0),
+    child: Icon(
+      Icons.chevron_right, // arrow icon
+      size: 32,
+    ),
+  ),
+),
+      ],
 ),
 
           Divider(
@@ -121,9 +325,8 @@ Expanded(
     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
       crossAxisCount: 7,
     ),
-    itemCount: startingWeekday + daysInMonth, // calculates the number of cells of a given month (including the empty ones at the beginning)
+    itemCount: startingWeekday + daysInMonth,
     itemBuilder: (context, index) {
-
       // Empty spaces before the first day
       if (index < startingWeekday) {
         return const SizedBox();
@@ -132,34 +335,46 @@ Expanded(
       // Actual calendar date
       int day = index - startingWeekday + 1;
 
-    bool isToday = 
-    day == today.day &&
-    month.month == today.month && // Highlight the current day
-    month.year == today.year;
+      bool isToday =
+          day == today.day &&
+          month.month == today.month &&
+          month.year == today.year;
 
       return Center(
-  child: Container(
-    padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(
-      color: isToday
-          ? const Color.fromARGB(255, 138, 154, 134)
-          : Colors.transparent,
-      shape: BoxShape.circle,
-    ),
-    child: Text(
-      '$day',
-      style: TextStyle(
-        color: isToday ? Colors.white : Colors.black,
-      ),
-    ),
-  ),
-);
+        child: InkWell(
+          onTap: () {
+           final selectedDate = DateTime(
+              month.year,
+              month.month,
+              day,
+           );
+
+            _showDayDialog(selectedDate);
+      },
+          customBorder: const CircleBorder(),
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: isToday
+                  ? const Color.fromARGB(255, 138, 154, 134)
+                  : Colors.transparent,
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              '$day',
+              style: TextStyle(
+                color: isToday ? Colors.white : Colors.black,
+              ),
+            ),
+          ),
+        ),
+      );
     },
   ),
 ),
         ],
-        )
-      ),
-    );
-  }
+          ),
+    ),
+  );
+}
 }
