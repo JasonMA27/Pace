@@ -19,7 +19,7 @@ class TaskStep {
 // one of study, chores, body, messages, other.
 
   final int level;
-// how easy the task is now. 0 = original, 1 = easier once, 2 = easier twice, 3 = easiest.
+// how easy the task is now. 0 = original, 1 = easier once, 2 = easier twice, 3 = easiest
 
   const TaskStep({
     this.id,
