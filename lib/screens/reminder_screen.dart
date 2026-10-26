@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 // 앞 파일과 같은 3개. 타이머, 숫자 폭 맞추기, 화면 부품.
 
