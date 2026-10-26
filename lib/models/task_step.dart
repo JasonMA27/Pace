@@ -4,7 +4,7 @@ import '../logic/ladders.dart';
 // one small step in the daily plan.
 
 class TaskStep {
-// the form for one task card. This is one card.
+// the form for one task card. A TaskStep is one card.
 
   final int? id;
 // the ID number of the task. the TaskStore (later the database) gives it when saving. it's empty (null) before that.
