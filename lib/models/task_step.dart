@@ -4,7 +4,7 @@ import '../logic/ladders.dart';
 // one small step in the daily plan.
 
 class TaskStep {
-// the form for one task card. a TaskStep is one card.
+// the form for one task card. This is one card.
 
   final int? id;
 // the ID number of the task. the TaskStore (later the database) gives it when saving. it's empty (null) before that.
@@ -13,7 +13,7 @@ class TaskStep {
 // the time of the task, like 14:30. final means it can't be changed after it's made.
 
   final String title;
-// the text the user wrote. it never changes, even when Make it easier is pressed.
+// the text the user wrote. it never changes, even when Make it easier is pressed
 
   final String category;
 // one of study, chores, body, messages, other.
