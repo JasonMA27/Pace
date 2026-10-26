@@ -121,8 +121,27 @@ class _FocusScreenState extends State<FocusScreen> {
 
   void _complete() {
 // runs when the Done! button is pressed.
-    if (_current != null) setState(() => _index++);
-// if there is a current task (not null), move the finger one step forward (_index++) and draw the screen again.
+    final current = _current;
+// the current task.
+    if (current == null) return;
+// if there is none, do nothing.
+
+    if (current.level > 0) {
+// if the task is on an easier step (level 1, 2, 3)
+      setState(() => _steps[_index] = current.copyWith(level: current.level - 1));
+// go back up one level. ex. 3 → 2 → 1 → 0. The card is replaced with a new one.
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Nice. Ready for the next step?'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+// show a small message at the bottom for 2 seconds.
+    } else {
+// if it's level 0 (the original task)
+      setState(() => _index++);
+// the task is really done. move the finger one step forward and draw the screen again.
+    }
   }
 
   void _remindLater() {
@@ -480,4 +499,4 @@ class _FocusScreenState extends State<FocusScreen> {
     );
   }
 }
-// end of _FocusScreenState.
+// end
