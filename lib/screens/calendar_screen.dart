@@ -108,7 +108,7 @@ Future<void> _showDayDialog(DateTime selectedDate) async {
                         controller: titleController,
                         decoration: const InputDecoration(
                           labelText: 'Task name',
-                          hintText: 'e.g. Complete homework',
+                          hintText: 'e.g. Complete homework', // make this randomized
                           border: OutlineInputBorder(),
                         ),
                       ),
@@ -120,7 +120,7 @@ Future<void> _showDayDialog(DateTime selectedDate) async {
                         keyboardType: TextInputType.datetime,
                         decoration: const InputDecoration(
                           labelText: 'Time (HH:mm)',
-                          hintText: 'e.g. 14:30',
+                          hintText: 'e.g. 14:30', // make this randomized
                           border: OutlineInputBorder(),
                         ),
                       ),
@@ -246,7 +246,7 @@ int daysInMonth = DateTime(month.year, month.month + 1, 0).day; // determines th
       children: [
 
           InkWell( // arrow to traverse to the previous month
-  onTap: previousMonth,
+  onTap: previousMonth, // calls previousMonth function
   child: const Padding(
     padding: EdgeInsets.all(8.0),
     child: Icon(
@@ -258,14 +258,14 @@ int daysInMonth = DateTime(month.year, month.month + 1, 0).day; // determines th
 
 
         Text(
-  '$monthName, ${month.year}',
+  '$monthName, ${month.year}', // displays a string for the month and a number for the year
   style: TextStyle(
     fontSize: 24,
   ),
 ),
 
           InkWell( // arrow to traverse to the next month
-  onTap: nextMonth,
+  onTap: nextMonth, // calls nextMonth function
   child: const Padding(
     padding: EdgeInsets.all(8.0),
     child: Icon(
@@ -285,7 +285,7 @@ int daysInMonth = DateTime(month.year, month.month + 1, 0).day; // determines th
   endIndent: 10.0,        // Empty space after the line (right side)
 ),
 
-Row(
+Row( // row of weekdays starting with sunday ending with saturday
   children: [
     Expanded(
       child: Center(child: Text('Sun')),
