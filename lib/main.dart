@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 // bring Flutter's tools box to use Text, Scaffold, etc.
 
-import 'Pages/widgets/nav_bar.dart';
+import 'widgets/nav_bar.dart';
 
 void main() {
   runApp(const MainApp());

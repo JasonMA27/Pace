@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:salomon_bottom_bar/salomon_bottom_bar.dart';
+import '../pace_auth.dart';
+
+import '../screens/calendar_screen.dart';
+import '../screens/focus_screen.dart';
+import '../screens/profile_page.dart';
+import '../screens/welcome_screen.dart';
 
 class GoogleBottomBar extends StatefulWidget {
   const GoogleBottomBar({super.key});
@@ -10,20 +16,32 @@ class GoogleBottomBar extends StatefulWidget {
 
 class _GoogleBottomBarState extends State<GoogleBottomBar> {
   int _selectedIndex = 0;
+
+  // The screens that the navigation bar will display
+  final List<Widget> screens = [
+    const FocusScreen(),
+    const CalendarScreen(),
+    WelcomePage(auth: DemoAuth()),
+    const ProfilePage1(), 
+  ];
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Google Bottom Bar')),
-      body: Center(child: _navBarItems[_selectedIndex].title),
+      // Display the currently selected screen
+      body: screens[_selectedIndex],
+
       bottomNavigationBar: SalomonBottomBar(
         currentIndex: _selectedIndex,
         selectedItemColor: const Color(0xff6200ee),
         unselectedItemColor: const Color(0xff757575),
+
         onTap: (index) {
           setState(() {
             _selectedIndex = index;
           });
         },
+
         items: _navBarItems,
       ),
     );
@@ -32,18 +50,18 @@ class _GoogleBottomBarState extends State<GoogleBottomBar> {
 
 final _navBarItems = [
   SalomonBottomBarItem(
-    icon: const Icon(Icons.home),
-    title: const Text("Home"),
+    icon: const Icon(Icons.center_focus_strong),
+    title: const Text("Focus"),
     selectedColor: Colors.purple,
   ),
   SalomonBottomBarItem(
-    icon: const Icon(Icons.favorite_border),
-    title: const Text("Likes"),
-    selectedColor: Colors.pink,
+    icon: const Icon(Icons.calendar_month),
+    title: const Text("Calendar"),
+    selectedColor: Colors.green,
   ),
   SalomonBottomBarItem(
-    icon: const Icon(Icons.search),
-    title: const Text("Search"),
+    icon: const Icon(Icons.notifications),
+    title: const Text("Welcome"),
     selectedColor: Colors.orange,
   ),
   SalomonBottomBarItem(
