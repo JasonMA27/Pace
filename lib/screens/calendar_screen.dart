@@ -42,8 +42,9 @@ void previousMonth() { // goes to the previous month
 
 Future<void> _showDayDialog(DateTime selectedDate) async {
   final String key = _dateKey(selectedDate);
+  int? editingTaskIndex; // tracks which task is being edited
 
-  final bool isPast = _dateOnly(selectedDate)
+  final bool isPast = _dateOnly(selectedDate) // filters out past dates to be read only
       .isBefore(_dateOnly(DateTime.now()));
 
   final titleController = TextEditingController();
@@ -90,20 +91,36 @@ Future<void> _showDayDialog(DateTime selectedDate) async {
                     const SizedBox(height: 12),
 
                     if (tasks.isEmpty)
-                      const Text('No tasks recorded this day.')
+                      const Text('No tasks recorded on this day.')
                     else
-                      ...tasks.map(
-                        (task) => ListTile(
+                      ...tasks.asMap().entries.map((entry) {
+                        final index = entry.key;
+                        final task = entry.value;
+
+                        return ListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text(task.title),
                           leading: Text(task.time),
-                        ),
-                      ),
+                          trailing: TextButton(
+                           onPressed: () {
+                             setDialogState(() {
+                                editingTaskIndex = index; // tracks which task is being edited
+                                titleController.text = task.title; // refills the textfield with the task name
+                                timeController.text = task.time; // refills the textfield with the task time
+                              });
+                            },
+                            child: const Icon(
+                              Icons.edit_outlined,
+                              size: 20,
+                           ),
+                          ),
+                        );
+                      }),
 
                     // Past dates are read-only.
                     if (!isPast) ...[
                       const Divider(height: 24),
-
+                  
                       TextField(
                         controller: titleController,
                         decoration: const InputDecoration(
@@ -116,7 +133,7 @@ Future<void> _showDayDialog(DateTime selectedDate) async {
                       const SizedBox(height: 12),
 
                       TextField(
-                        // removed: controller: timeController, may need to add back later
+                        controller: timeController,
                         keyboardType: TextInputType.datetime,
                         decoration: const InputDecoration(
                           labelText: 'Time (HH:mm)',
@@ -124,6 +141,47 @@ Future<void> _showDayDialog(DateTime selectedDate) async {
                           border: OutlineInputBorder(),
                         ),
                       ),
+                      if (editingTaskIndex != null) ...[
+                        const SizedBox(height: 12),
+
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              final newTitle = titleController.text.trim();
+                              final newTime = timeController.text.trim();
+
+                              if (newTitle.isEmpty || newTime.isEmpty) { // remove task from list if fields are empty
+                                setState(() {
+                                  tasks.removeAt(editingTaskIndex!);
+                                });
+
+                                setDialogState(() {
+                                  editingTaskIndex = null;
+                                  titleController.clear();
+                                  timeController.clear();
+                                });
+
+                                return;
+                              }
+
+                              setState(() {
+                                tasks[editingTaskIndex!] = TaskStep(
+                                  title: newTitle,
+                                  time: newTime,
+                                );
+                              });
+
+                              setDialogState(() {
+                                editingTaskIndex = null;
+                                titleController.clear();
+                                timeController.clear();
+                              });
+                            },
+                            child: const Text('Change task'),
+                          ),
+                        ),
+                      ],
                     ],
                   ],
                 ),
