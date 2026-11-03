@@ -11,8 +11,11 @@ const teal = Color(0xFF91A18F);
 class LoginPage extends StatefulWidget {
 
   final PaceAuth auth;
+  final VoidCallback onLoginSuccess;
 
-  const LoginPage({super.key, required this.auth});
+  const LoginPage({ super.key, required this.auth,
+  required this.onLoginSuccess,
+    });
 
   @override
 
@@ -26,15 +29,17 @@ class _LoginPageState extends State<LoginPage> {
 
   final form = GlobalKey<FormState>();
 
+  final name = TextEditingController();
+
   final email = TextEditingController();
 
   final password = TextEditingController();
 
   bool hidden = true, remember = false, busy = false, registering = false;
 
-  @override
+  @override 
 
-  void dispose() { email.dispose(); password.dispose(); super.dispose(); }
+  void dispose() {name.dispose();email.dispose(); password.dispose(); super.dispose(); }
 
 
 
@@ -46,53 +51,66 @@ class _LoginPageState extends State<LoginPage> {
 
 
 
-  Future<void> perform(Future<void> Function() action) async {
+  Future<void> perform(
+  Future<void> Function() action, {
+  VoidCallback? onSuccess,
+}) async {
+  if (busy) return;
 
-    if (busy) return;
+  setState(() => busy = true);
 
-    setState(() => busy = true);
+  try {
+    await action();
+    if (!mounted) return;
 
-    try {
-
-      await action();
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
-
-        registering ? 'Account created. You can log in now.' : 'Action completed.')));
-
-    } catch (error) {
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-
-        content: Text(error.toString().replaceFirst('Exception: ', ''))));
-
-    } finally {
-
-      if (mounted) setState(() => busy = false);
-
+    if (onSuccess != null) {
+      onSuccess();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            registering
+                ? 'Account created. You can log in now.'
+                : 'Action completed.',
+          ),
+        ),
+      );
     }
-
+  } catch (error) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(error.toString().replaceFirst('Exception: ', '')),
+      ),
+    );
+  } finally {
+    if (mounted) setState(() => busy = false);
   }
+}
 
 
 
-  void submit() {
+void submit() {
+  if (!form.currentState!.validate()) return;
+  FocusScope.of(context).unfocus();
 
-    if (!form.currentState!.validate()) return;
-
-    FocusScope.of(context).unfocus();
-
-    perform(() => registering
-
-      ? widget.auth.register(email.text.trim(), password.text)
-
-      : widget.auth.login(email.text.trim(), password.text, remember));
-
+  if (registering) {
+    perform(() => widget.auth.register(
+      name.text.trim(),
+      email.text.trim(),
+      password.text,
+    ));
+  } else {
+    perform(
+      () => widget.auth.login(
+        email.text.trim(),
+        password.text,
+        remember,
+      ),
+      onSuccess: widget.onLoginSuccess,
+    );
   }
+}
 
 
 
@@ -201,7 +219,28 @@ class _LoginPageState extends State<LoginPage> {
 
                 const SizedBox(height: 24),
 
-                const Text('Email address', style: TextStyle(fontWeight: FontWeight.w600)),
+                if (registering) ...[
+                  const Text('Name', style: TextStyle(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: name,
+                    enabled: !busy,
+                    textInputAction: TextInputAction.next,
+                    validator: (value) {
+                      if (registering && (value == null || value.trim().isEmpty)) {
+                        return 'Enter your name';
+                      }
+                      return null;
+                    },
+                    decoration: const InputDecoration(
+                      hintText: 'Your name',
+                      labelText: 'Name',
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                ],
+
+                 const Text('Email address', style: TextStyle(fontWeight: FontWeight.w600)),
 
                 const SizedBox(height: 8),
 

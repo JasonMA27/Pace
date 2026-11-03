@@ -21,7 +21,7 @@ class _GoogleBottomBarState extends State<GoogleBottomBar> {
   final List<Widget> screens = [
     const FocusScreen(),
     const CalendarScreen(),
-    WelcomePage(auth: DemoAuth()),
+    WelcomePage(auth: SqlitePaceAuth()),
     const ProfilePage1(), 
   ];
 
