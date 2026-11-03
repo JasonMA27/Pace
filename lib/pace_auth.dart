@@ -1,43 +1,46 @@
-import 'package:flutter/material.dart';
-
-/// Replace this adapter with your API or Firebase implementation.
-
-/// The demo never claims to authenticate, send email, or create an account.
+import 'database/user_methods.dart';
 
 abstract class PaceAuth {
-
   Future<void> login(String email, String password, bool remember);
 
-  Future<void> register(String email, String password);
+  Future<void> register(String name, String email, String password);
 
   Future<void> resetPassword(String email);
 
   Future<void> googleSignIn();
-
 }
 
-
-
-class DemoAuth implements PaceAuth {
-
-  Future<void> unavailable() async => throw Exception(
-
-      'Connect an authentication provider to enable this action.');
+class SqlitePaceAuth implements PaceAuth {
+  @override
+  Future<void> register(String name, String email, String password) async {
+    await UserMethods.register(
+      name: name,
+      email: email,
+      password: password,
+    );
+  }
 
   @override
+  Future<void> login(String email, String password, bool remember) async {
+    final user = await UserMethods.login(
+      email: email,
+      password: password,
+    );
 
-  Future<void> login(String email, String password, bool remember) => unavailable();
+    if (user == null) {
+      throw Exception('Email or password is incorrect.');
+    }
+
+    // The remember option doesn't save a session yet.
+  }
 
   @override
-
-  Future<void> register(String email, String password) => unavailable();
-
-  @override
-
-  Future<void> resetPassword(String email) => unavailable();
+  Future<void> resetPassword(String email) async {
+    throw Exception('Password reset is not available for local accounts yet.');
+  }
 
   @override
-
-  Future<void> googleSignIn() => unavailable();
-
+  Future<void> googleSignIn() async {
+    throw Exception('Google sign-in is not available in local mode yet.');
+  }
 }
