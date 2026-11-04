@@ -5,8 +5,22 @@ import 'screens/calendar_screen.dart';
 import 'package:flutter/material.dart';
 // bring the Flutter screen tool box. Without this, you can't use Text, Scaffold, etc.
 
+import 'package:flutter/material.dart';
+// bring Flutter's tools box to use Text, Scaffold, etc.
 
-void main() {
+import 'widgets/nav_bar.dart';
+
+import 'package:flutter/foundation.dart';
+import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  if (kIsWeb) {
+    databaseFactory = databaseFactoryFfiWeb;
+  }
+
   runApp(const MainApp());
 }
 // end of main.
@@ -18,6 +32,8 @@ class MainApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Pace',
+      home: const GoogleBottomBar(),
+      title: 'Pace.',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         // This is the theme of your application.
@@ -42,3 +58,10 @@ class MainApp extends StatelessWidget {
     );
   }
 }
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF8A9A86)),
+      ),
+    );
+  }
+}
+

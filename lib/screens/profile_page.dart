@@ -122,7 +122,7 @@ class _TopPortion extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.bottomCenter,
               end: Alignment.topCenter,
-              colors: [Color(0xff0043ba), Color(0xff006df1)],
+              colors: [Color(0xFF8A9A86 ), Color(0xFF8A9A86 )],
             ),
             borderRadius: BorderRadius.only(
               bottomLeft: Radius.circular(50),
