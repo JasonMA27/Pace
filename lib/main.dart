@@ -1,3 +1,10 @@
+import 'screens/focus_screen.dart';
+import 'screens/calendar_screen.dart';
+// bring the calendar screen file. It's used in home below.
+
+import 'package:flutter/material.dart';
+// bring the Flutter screen tool box. Without this, you can't use Text, Scaffold, etc.
+
 import 'package:flutter/material.dart';
 // bring Flutter's tools box to use Text, Scaffold, etc.
 
@@ -24,6 +31,7 @@ class MainApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      title: 'Pace',
       home: const GoogleBottomBar(),
       title: 'Pace.',
       debugShowCheckedModeBanner: false,
@@ -43,6 +51,13 @@ class MainApp extends StatelessWidget {
         //
         // This works for code too, not just values: Most code changes can be
         // tested with just a hot reload.
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF8A9A86)),
+      ),
+      home: const CalendarScreen(),
+// FocusScreen() -> CalendarScreen(). This is for testing. To see the Focus Screen, change it back to FocusScreen().
+    );
+  }
+}
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF8A9A86)),
       ),
