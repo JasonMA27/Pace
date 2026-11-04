@@ -106,7 +106,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
               _buildTimerPanel(),
 // the panel in the middle.
               const Spacer(),
-// empty space below the panel. there are 2 Spacers, so the panel stays in the center.
+// empty space below the panel. there are 2 Spacer, so the panel stays in the center.
               _buildActions(),
 // the 2 buttons at the bottom.
             ],
