@@ -2,8 +2,13 @@ import 'package:flutter/material.dart';
 // bring Flutter's tools box to use Text, Scaffold, etc.
 
 import 'widgets/nav_bar.dart';
+import 'service/notification.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+// needed before using phone features at app start.
+  await NotificationService.init();
+// turn on notifications. it asks the user for permission on the first run.
   runApp(const MainApp());
 }
 // end of main.

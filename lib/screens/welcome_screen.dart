@@ -27,7 +27,7 @@ class WelcomePage extends StatelessWidget {
 
           Image.asset('assets/pace_welcome.png', fit: BoxFit.cover,
 
-              errorBuilder: (_, __, ___) => const DecoratedBox(
+              errorBuilder: (_, _, _) => const DecoratedBox(
 
                 decoration: BoxDecoration(gradient: LinearGradient(
 
