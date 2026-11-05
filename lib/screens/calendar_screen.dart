@@ -101,7 +101,11 @@ Future<void> _showDayDialog(DateTime selectedDate) async {
                           contentPadding: EdgeInsets.zero,
                           title: Text(task.title),
                           leading: Text(task.time),
-                          trailing: TextButton(
+                          trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                          // edit task button
+                          TextButton(
                            onPressed: () {
                              setDialogState(() {
                                 editingTaskIndex = index; // tracks which task is being edited
@@ -112,10 +116,32 @@ Future<void> _showDayDialog(DateTime selectedDate) async {
                             child: const Icon(
                               Icons.edit_outlined,
                               size: 20,
-                           ),
+                            ),
                           ),
-                        );
-                      }),
+
+                          // delete task button
+                          TextButton(
+                           onPressed: () {
+                            setState(() {
+                            tasks.removeAt(index);
+                        }); 
+                        
+                            setDialogState(() {
+                              editingTaskIndex = null;
+                              titleController.clear();
+                              timeController.clear();
+                            });
+                          },
+                          child: const Icon(
+                            Icons.delete_outline,
+                            size: 20,
+                            color: Colors.red,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
 
                     // Past dates are read-only.
                     if (!isPast) ...[
@@ -229,7 +255,7 @@ Future<void> _showDayDialog(DateTime selectedDate) async {
                         '${now.minute.toString().padLeft(2, '0')}';
                   },
                   child: const Text('Add task'),
-                ),
+              ),
             ],
           );
         },
@@ -283,7 +309,7 @@ if (month.month == 12){
 monthName = 'December';
 }
 
-int startingWeekday = month.weekday; // creates the appropriate number of empty cells on the calendar of a given month
+final startingWeekday = DateTime(month.year, month.month, 1).weekday % 7;
 
 int daysInMonth = DateTime(month.year, month.month + 1, 0).day; // determines the number of days for a given month
 
@@ -422,17 +448,17 @@ Expanded(
               '$day',
               style: TextStyle(
                 color: isToday ? Colors.white : Colors.black,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
-          ),
+          ],
         ),
-      );
-    },
-  ),
-),
-        ],
-          ),
-    ),
-  );
-}
+      ),
+    );
+  }
 }
