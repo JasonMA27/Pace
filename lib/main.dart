@@ -1,14 +1,28 @@
+import 'screens/focus_screen.dart';
+import 'screens/calendar_screen.dart';
+// bring the calendar screen file. It's used in home below.
+
 import 'package:flutter/material.dart';
 // bring Flutter's tools box to use Text, Scaffold, etc.
 
 import 'widgets/nav_bar.dart';
 import 'service/notification.dart';
+// bring notification file.
+import 'package:flutter/foundation.dart';
+import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 // needed before using phone features at app start.
+
+  if (kIsWeb) {
+    databaseFactory = databaseFactoryFfiWeb;
+  }
+
   await NotificationService.init();
 // turn on notifications. it asks the user for permission on the first run.
+
   runApp(const MainApp());
 }
 // end of main.
@@ -41,6 +55,7 @@ class MainApp extends StatelessWidget {
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF8A9A86)),
       ),
+// FocusScreen() -> CalendarScreen(). This is for testing. To see the Focus Screen, change it back to FocusScreen().
     );
   }
 }

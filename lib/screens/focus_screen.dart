@@ -1,7 +1,6 @@
 import 'dart:async';
 // Use Timer to update the countdown every second.
 
-import 'dart:ui' show FontFeature;
 // Bring FontFeature only from dart:ui. show = only this.
 
 import 'package:flutter/material.dart';
