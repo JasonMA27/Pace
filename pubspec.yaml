@@ -43,6 +43,7 @@ dependencies:
   uuid: ^4.6.0
   sqflite_common_ffi: ^2.4.5
   sqflite_common_ffi_web: ^1.2.0
+  supabase_flutter: ^2.18.3
 
 dev_dependencies:
   flutter_test:
