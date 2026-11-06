@@ -1,7 +1,54 @@
 import 'package:flutter/material.dart';
 
-class ProfileSettings extends StatelessWidget {
+class ProfileSettings extends StatefulWidget {
   const ProfileSettings({super.key});
+
+  @override
+  State<ProfileSettings> createState() => _ProfileSettingsState();
+}
+
+class _ProfileSettingsState extends State<ProfileSettings> {
+  Color selectedColor = const Color(0xFF8A9A86);
+  String selectedTheme = 'Sage Green';
+
+  final Map<String, Color> themeColors = {
+    'Sage Green': const Color(0xFF8A9A86),
+    'Ocean Blue': const Color(0xFF397FC2),
+    'Lavender': const Color(0xFF9775C8),
+    'Rose Pink': const Color(0xFFD77E9C),
+    'Sunset Orange': const Color(0xFFDF8A45),
+  };
+
+  void _chooseTheme() {
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Choose App Theme'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: themeColors.entries.map((entry) {
+              return ListTile(
+                leading: CircleAvatar(backgroundColor: entry.value, radius: 15),
+                title: Text(entry.key),
+                trailing: selectedTheme == entry.key
+                    ? const Icon(Icons.check)
+                    : null,
+                onTap: () {
+                  setState(() {
+                    selectedTheme = entry.key;
+                    selectedColor = entry.value;
+                  });
+
+                  Navigator.pop(dialogContext);
+                },
+              );
+            }).toList(),
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -10,7 +57,7 @@ class ProfileSettings extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Profile Settings'),
-        backgroundColor: isDark ? Colors.grey[900] : Colors.blue[700],
+        backgroundColor: selectedColor,
         foregroundColor: Colors.white,
       ),
       body: SingleChildScrollView(
@@ -22,10 +69,10 @@ class ProfileSettings extends StatelessWidget {
                 children: [
                   Stack(
                     children: [
-                      const CircleAvatar(
+                      CircleAvatar(
                         radius: 50,
-                        backgroundColor: Colors.blue,
-                        child: Icon(
+                        backgroundColor: selectedColor,
+                        child: const Icon(
                           Icons.person,
                           size: 50,
                           color: Colors.white,
@@ -37,7 +84,7 @@ class ProfileSettings extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: Colors.blue,
+                            color: selectedColor,
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 2),
                           ),
@@ -103,6 +150,22 @@ class ProfileSettings extends StatelessWidget {
               title: 'Preferences',
               isDark: isDark,
               children: [
+                _buildSettingTile(
+                  context,
+                  icon: Icons.palette_outlined,
+                  title: 'App Theme',
+                  subtitle: selectedTheme,
+                  isDark: isDark,
+                  onTap: _chooseTheme,
+                ),
+                _buildSettingTile(
+                  context,
+                  icon: Icons.font_download_outlined,
+                  title: 'Font Style',
+                  subtitle: 'Default',
+                  isDark: isDark,
+                  onTap: () {},
+                ),
                 _buildSwitchTile(
                   context,
                   icon: Icons.notifications_outlined,
@@ -110,6 +173,14 @@ class ProfileSettings extends StatelessWidget {
                   isDark: isDark,
                   value: true,
                   onChanged: (v) {},
+                ),
+                _buildSettingTile(
+                  context,
+                  icon: Icons.schedule_outlined,
+                  title: 'Reminder Time',
+                  subtitle: '15 minutes before',
+                  isDark: isDark,
+                  onTap: () {},
                 ),
                 _buildSwitchTile(
                   context,
@@ -227,10 +298,10 @@ class ProfileSettings extends StatelessWidget {
         width: 40,
         height: 40,
         decoration: BoxDecoration(
-          color: Colors.blue.withValues(alpha: 0.1),
+          color: selectedColor.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Icon(icon, color: Colors.blue),
+        child: Icon(icon, color: selectedColor),
       ),
       title: Text(title),
       subtitle: subtitle != null
@@ -266,10 +337,10 @@ class ProfileSettings extends StatelessWidget {
         width: 40,
         height: 40,
         decoration: BoxDecoration(
-          color: Colors.blue.withValues(alpha: 0.1),
+          color: selectedColor.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Icon(icon, color: Colors.blue),
+        child: Icon(icon, color: selectedColor),
       ),
       title: Text(title),
       subtitle: subtitle != null
@@ -284,7 +355,7 @@ class ProfileSettings extends StatelessWidget {
       trailing: Switch(
         value: value,
         onChanged: onChanged,
-        activeThumbColor: Colors.blue,
+        activeThumbColor: selectedColor,
       ),
     );
   }
