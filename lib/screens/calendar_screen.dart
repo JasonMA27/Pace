@@ -403,7 +403,7 @@ Row( // row of weekdays starting with sunday ending with saturday
         endIndent: 10.0,        // Empty space after the line (right side)
 ),
 
-// grid for the days of the month
+// a grid for the days of the month
 Expanded(
   child: GridView.builder(
     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
