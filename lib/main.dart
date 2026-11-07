@@ -28,7 +28,7 @@ Future<void> main() async {
 // turn on notifications. it asks the user for permission on the first run.
 
   runApp(const PaceApp());
-
+}
 class PaceApp extends StatefulWidget {
   const PaceApp({super.key});
 
