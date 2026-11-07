@@ -41,6 +41,7 @@ dependencies:
   uuid: ^4.6.0
   sqflite_common_ffi: ^2.4.5
   sqflite_common_ffi_web: ^1.2.0
+  clerk_flutter: ^0.0.18-beta
 
 dev_dependencies:
   flutter_test:

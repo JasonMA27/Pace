@@ -93,11 +93,12 @@ SafeArea(
                 MaterialPageRoute<void>(
                   builder: (_) => LoginPage(
                     auth: auth,
-                    onLoginSuccess: () {
-                      Navigator.of(context).pushReplacement(
+                    onLoginSuccess: (userId) {
+                      Navigator.of(context).pushAndRemoveUntil(
                         MaterialPageRoute<void>(
-                          builder: (_) => const MainApp(),
+                          builder: (_) => MainApp(userId: userId),
                         ),
+                        (route) => false,
                       );
                     },
                   ),

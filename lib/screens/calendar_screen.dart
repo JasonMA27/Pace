@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import '../models/task_step.dart';
+import '../database/task_methods.dart';
+import 'package:uuid/uuid.dart';
 
 class CalendarScreen extends StatefulWidget {
-  const CalendarScreen({super.key});
+  final String userId;
+
+  const CalendarScreen({super.key, required this.userId});
 
   @override
   State<CalendarScreen> createState() => _CalendarScreenState();
@@ -13,6 +17,49 @@ class _CalendarScreenState extends State<CalendarScreen> {
 // code for determining the calendar structure for a given month
   DateTime today = DateTime.now(); // gets the current time
   DateTime month = DateTime(DateTime.now().year, DateTime.now().month, 1); // sets the starting point of the month
+
+@override
+void initState() {
+  super.initState();
+  _loadTasks();
+}
+@override
+void didUpdateWidget(covariant CalendarScreen oldWidget) {
+  super.didUpdateWidget(oldWidget);
+
+  if (oldWidget.userId != widget.userId) {
+    _tasksByDate.clear();
+    _loadTasks();
+  }
+}
+Future<void> _loadTasks() async {
+  final rows = await TaskMethods.getTasksForUser(widget.userId);
+  final loadedTasks = <String, List<TaskStep>>{};
+
+  for (final row in rows) {
+    final dateTime = DateTime.parse(row['task_datetime'] as String);
+    final key = _dateKey(dateTime);
+    final time =
+        '${dateTime.hour.toString().padLeft(2, '0')}:'
+        '${dateTime.minute.toString().padLeft(2, '0')}';
+
+    loadedTasks.putIfAbsent(key, () => []);
+    loadedTasks[key]!.add(
+      TaskStep(
+        title: row['title'] as String,
+        time: time,
+      ),
+    );
+  }
+
+  if (!mounted) return;
+
+  setState(() {
+    _tasksByDate
+      ..clear()
+      ..addAll(loadedTasks);
+  });
+}
 
 void nextMonth() { // goes to the next month
   setState(() {
@@ -198,35 +245,57 @@ Future<void> _showDayDialog(DateTime selectedDate) async {
 
               if (!isPast)
                 ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
                     final title = titleController.text.trim();
                     final time = timeController.text.trim();
+                    final timeMatch =
+                        RegExp(r'^([01]\d|2[0-3]):([0-5]\d)$').firstMatch(time);
 
-                    if (title.isEmpty || time.isEmpty) {
+                    if (title.isEmpty || timeMatch == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Enter a task name and time like 14:30.')),
+                      );
                       return;
                     }
 
-                    setState(() {
-                      _tasksByDate.putIfAbsent(
-                        key,
-                        () => <TaskStep>[],
+                    final taskDateTime = DateTime(
+                      selectedDate.year,
+                      selectedDate.month,
+                      selectedDate.day,
+                      int.parse(timeMatch[1]!),
+                      int.parse(timeMatch[2]!),
+                    );
+
+                    try {
+                      await TaskMethods.insertTask(
+                        id: const Uuid().v4(),
+                        userId: widget.userId,
+                        title: title,
+                        taskDateTime: taskDateTime,
+                        // The database uses 'assignment' if taskType is omitted.
                       );
 
-                      _tasksByDate[key]!.add(
-                        TaskStep(
-                          time: time,
-                          title: title,
-                        ),
+                      if (!mounted) return;
+
+                      setState(() {
+                        _tasksByDate.putIfAbsent(key, () => <TaskStep>[]);
+                        _tasksByDate[key]!.add(TaskStep(title: title, time: time));
+                      });
+
+                      setDialogState(() {});
+                      titleController.clear();
+
+                      final now = DateTime.now();
+                      timeController.text =
+                          '${now.hour.toString().padLeft(2, '0')}:'
+                          '${now.minute.toString().padLeft(2, '0')}';
+                    } catch (error) {
+                      if (!mounted) return;
+
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Could not save task: $error')),
                       );
-                    });
-
-                    // Refresh the open dialog.
-                    setDialogState(() {});
-
-                    titleController.clear();
-                    timeController.text =
-                        '${now.hour.toString().padLeft(2, '0')}:'
-                        '${now.minute.toString().padLeft(2, '0')}';
+                    }
                   },
                   child: const Text('Add task'),
                 ),
@@ -283,7 +352,7 @@ if (month.month == 12){
 monthName = 'December';
 }
 
-int startingWeekday = month.weekday; // creates the appropriate number of empty cells on the calendar of a given month
+int startingWeekday = month.weekday % 7; // creates the appropriate number of empty cells on the calendar of a given month
 
 int daysInMonth = DateTime(month.year, month.month + 1, 0).day; // determines the number of days for a given month
 
