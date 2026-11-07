@@ -1,4 +1,12 @@
+import 'screens/focus_screen.dart';
+import 'screens/calendar_screen.dart';
+// bring the calendar screen file. It's used in home below.
+
 import 'package:flutter/material.dart';
+// bring Flutter's tools box to use Text, Scaffold, etc.
+
+import 'service/notification.dart';
+// bring notification file.
 import 'package:flutter/foundation.dart';
 
 import 'package:sqflite/sqflite.dart';
@@ -10,13 +18,16 @@ import 'widgets/nav_bar.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+// needed before using phone features at app start.
 
   if (kIsWeb) {
     databaseFactory = databaseFactoryFfiWeb;
   }
+  
+    await NotificationService.init();
+// turn on notifications. it asks the user for permission on the first run.
 
   runApp(const PaceApp());
-}
 
 class PaceApp extends StatefulWidget {
   const PaceApp({super.key});
@@ -89,6 +100,7 @@ class _PaceAppState extends State<PaceApp> {
           return WelcomePage(auth: auth);
         },
       ),
+// FocusScreen() -> CalendarScreen(). This is for testing. To see the Focus Screen, change it back to FocusScreen().
     );
   }
 }
