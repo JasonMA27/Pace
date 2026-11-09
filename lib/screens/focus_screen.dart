@@ -15,6 +15,7 @@ import '../logic/ladders.dart';
 import 'reminder_screen.dart';
 // Reminder button leads to this screen.
 
+
 class FocusScreen extends StatefulWidget {
 // Make things for FocusScreen. StatefulWidget is the thing changes value in the middle. (ex. time, number of current task)
 
