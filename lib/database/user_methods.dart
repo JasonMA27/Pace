@@ -1,104 +1,94 @@
-import 'package:cryptography/cryptography.dart';
-import 'package:cryptography/helpers.dart';
-import 'package:sqflite/sqflite.dart';
-import 'package:uuid/uuid.dart';
 
+import 'package:sqflite/sqflite.dart';
 import 'database_tables.dart';
 
 class UserMethods {
-  UserMethods._();
-
-  static const _uuid = Uuid();
-
-  static final _passwordHasher = Pbkdf2(
-    macAlgorithm: Hmac.sha256(),
-    iterations: 120000,
-    bits: 256,
-  );
-
-  static Future<int> register({
+  // Add a Clerk user to the local SQLite database.
+  static Future<void> insertUser({
+    required String id,
     required String name,
     required String email,
-    required String password,
   }) async {
     final db = await DatabaseHelper.instance.database;
-    final salt = randomBytes(16);
-    final derivedKey = await _passwordHasher.deriveKeyFromPassword(
-      password: password,
-      nonce: salt,
-    );
-    final passwordHash = await derivedKey.extractBytes();
 
-    return db.insert('users', {
-      'id': _uuid.v4(),
-      'name': name.trim(),
-      'email': email.trim().toLowerCase(),
-      'password_salt': _toHex(salt),
-      'password_hash': _toHex(passwordHash),
-    });
+    await db.insert(
+      'users',
+      {
+        'id': id,
+        'name': name,
+        'email': email,
+      },
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
   }
 
-  /// Returns the user (without password fields) when the credentials match.
-  /// Returns null when the email or password is incorrect.
-  static Future<Map<String, Object?>?> login({
-    required String email,
-    required String password,
-  }) async {
+  // Get a user using their Clerk user ID.
+  static Future<Map<String, Object?>?> getUserById(
+    String userId,
+  ) async {
     final db = await DatabaseHelper.instance.database;
-    final rows = await db.query(
+
+    final results = await db.query(
       'users',
-      where: 'email = ?',
-      whereArgs: [email.trim().toLowerCase()],
+      where: 'id = ?',
+      whereArgs: [userId],
       limit: 1,
     );
 
-    if (rows.isEmpty) return null;
-
-    final user = rows.first;
-    final saltHex = user['password_salt'] as String?;
-    final hashHex = user['password_hash'] as String?;
-
-    // These will be null for accounts created before the password columns existed.
-    if (saltHex == null || hashHex == null) return null;
-
-    final salt = _fromHex(saltHex);
-    final storedHash = _fromHex(hashHex);
-    final derivedKey = await _passwordHasher.deriveKeyFromPassword(
-      password: password,
-      nonce: salt,
-    );
-    final enteredHash = await derivedKey.extractBytes();
-
-    if (!constantTimeBytesEquality.equals(storedHash, enteredHash)) {
+    if (results.isEmpty) {
       return null;
     }
 
-    final safeUser = Map<String, Object?>.from(user)
-      ..remove('password_salt')
-      ..remove('password_hash');
-
-    return safeUser;
+    return results.first;
   }
 
-  static Future<List<Map<String, Object?>>> getUsers() async {
+  // Get a user using their email address.
+  static Future<Map<String, Object?>?> getUserByEmail(
+    String email,
+  ) async {
     final db = await DatabaseHelper.instance.database;
-    return db.query(
+
+    final results = await db.query(
       'users',
-      columns: ['id', 'name', 'email'],
-      orderBy: 'name COLLATE NOCASE',
+      where: 'email = ?',
+      whereArgs: [email],
+      limit: 1,
+    );
+
+    if (results.isEmpty) {
+      return null;
+    }
+
+    return results.first;
+  }
+
+  // Update a user's name and email.
+  static Future<int> updateUser({
+    required String userId,
+    required String name,
+    required String email,
+  }) async {
+    final db = await DatabaseHelper.instance.database;
+
+    return await db.update(
+      'users',
+      {
+        'name': name,
+        'email': email,
+      },
+      where: 'id = ?',
+      whereArgs: [userId],
     );
   }
 
-  static Future<int> deleteUser(String id) async {
+  // Delete a local user and their associated tasks.
+  static Future<int> deleteUser(String userId) async {
     final db = await DatabaseHelper.instance.database;
-    return db.delete('users', where: 'id = ?', whereArgs: [id]);
+
+    return await db.delete(
+      'users',
+      where: 'id = ?',
+      whereArgs: [userId],
+    );
   }
-
-  static String _toHex(List<int> bytes) =>
-      bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
-
-  static List<int> _fromHex(String value) => [
-        for (var i = 0; i < value.length; i += 2)
-          int.parse(value.substring(i, i + 2), radix: 16),
-      ];
 }

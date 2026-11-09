@@ -1,12 +1,21 @@
+
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pace/main.dart';
 
 void main() {
-  testWidgets('Pace shows the focus screen', (WidgetTester tester) async {
-    await tester.pumpWidget(const MainApp());
-// Build the MainApp widget and trigger a frame.
+  testWidgets('Pace app loads successfully', (WidgetTester tester) async {
+    // Build the main Pace application with a test user ID.
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: MainApp(userId: 'test_user_123'),
+      ),
+    );
 
-    expect(find.text('Pace.'), findsOneWidget);
+    // Verify that the main navigation bar appears.
+    expect(find.text('Focus'), findsOneWidget);
+    expect(find.text('Calendar'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
   });
-} // end.
+}
