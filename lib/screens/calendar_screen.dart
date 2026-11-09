@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/task_step.dart';
 
 class CalendarScreen extends StatefulWidget {
-  const CalendarScreen({super.key});
+   const CalendarScreen({super.key});
 
   @override
   State<CalendarScreen> createState() => _CalendarScreenState();
