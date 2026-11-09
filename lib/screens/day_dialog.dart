@@ -1,34 +1,34 @@
 import 'package:flutter/material.dart';
-// 화면 부품 상자.
+// the screen tool box.
 
 import '../data/task_store.dart';
-// 할 일 저장 창구.
+// the place that saves tasks.
 
 import '../logic/category_guess.dart';
-// 글을 보고 카테고리를 추측하는 함수.
+// the function that guesses the category from the text.
 
 import '../logic/ladders.dart';
-// 카테고리 목록과 화면용 이름.
+// the category list and the names shown on the screen.
 
 import '../models/task_step.dart';
-// 할 일 카드 양식.
+// the form of one task card.
 
-// 캘린더에서 날짜를 누르면 뜨는 그날의 팝업 
-// 뒤에 캘린더 화면이 어둡게(희미하게) 보이고, 왼쪽 위 뒤로 가기 버튼을 누르면 닫힘
-// 캘린더 파일에서는 이 함수 하나만 부르면 돰: showDayDialog(context, 날짜)
+// the popup window of one day, shown when a date is tapped on the calendar.
+// the calendar looks dark behind it. the back button at the top left closes it.
+// the calendar file only needs to call this one function: showDayDialog(context, day)
 Future<void> showDayDialog(BuildContext context, DateTime day) {
   return showDialog<void>(
-// 화면 위에 팝업을 띄움.
+// show a popup on top of the screen.
     context: context,
     barrierColor: Colors.black.withAlpha(110),
-// 팝업 뒤쪽을 검은색 43%로 덮어요. 그래서 캘린더가 희미하게 보임. 숫자를 줄이면 더 선명해짐.
+// cover the back of the popup with black at 43%. so the calendar looks dim. a smaller number makes it clearer.
     builder: (_) => _DayDialog(day: day),
   );
 }
 
 class _DayDialog extends StatefulWidget {
   final DateTime day;
-// 어느 날짜의 팝업인지.
+// which date this popup is for.
   const _DayDialog({required this.day});
 
   @override
@@ -46,28 +46,28 @@ class _DayDialogState extends State<_DayDialog> {
   static const List<String> _weekdays = [
     'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun',
   ];
-// 달 이름, 요일 이름 목록. 번호로 꺼내 씀.
+// the lists of month names and day names. they are used by number.
 
   final TextEditingController _controller = TextEditingController();
-// 입력칸의 글을 읽어 오는 리모컨.
+// the remote that reads the text in the input box.
 
   List<TaskStep> _tasks = [];
-// 이 날짜에 이미 저장된 할 일들.
+// the tasks already saved on this date.
 
   TimeOfDay _time = const TimeOfDay(hour: 9, minute: 0);
-// 새 할 일의 시간. 처음엔 09:00.
+// the time of the new task. it starts at 09:00.
 
   String _category = 'other';
-// 새 할 일의 카테고리. 처음엔 other.
+// the category of the new task. it starts as other.
 
   bool _pickedByUser = false;
-// 사용자가 칩을 직접 눌렀는지. 눌렀으면 그 뒤로는 추측으로 덮어쓰지 않음.
+// true if the user tapped a chip by hand. after that, the guess does not change it.
 
   @override
   void initState() {
     super.initState();
     _load();
-// 팝업이 열리면 저장된 할 일을 불러옴.
+// when the popup opens, load the saved tasks.
   }
 
   @override
@@ -78,9 +78,9 @@ class _DayDialogState extends State<_DayDialog> {
 
   Future<void> _load() async {
     final list = await TaskStore.tasksOn(widget.day);
-// 창구에서 이 날짜의 할 일을 받아 옴. (기다려야 해서 await)
+// get the tasks of this date from the store. await means wait for the answer.
     if (!mounted) return;
-// 기다리는 사이에 팝업이 닫혔으면 아무것도 안 함.
+// if the popup was closed while waiting, do nothing.
     setState(() => _tasks = list);
   }
 
@@ -88,7 +88,7 @@ class _DayDialogState extends State<_DayDialog> {
     final h = _time.hour.toString().padLeft(2, '0');
     final m = _time.minute.toString().padLeft(2, '0');
     return '$h:$m';
-// "09:05" 모양 글자.
+// text like 09:05.
   }
 
   Future<void> _pickTime() async {
@@ -103,21 +103,21 @@ class _DayDialogState extends State<_DayDialog> {
       widget.day,
       TaskStep(time: _timeText, title: title, category: _category),
     );
-// 창구에 저장.
+// save it in the store.
     _controller.clear();
     setState(() {
       _category = 'other';
       _pickedByUser = false;
-// 다음 할 일을 위해 입력칸과 카테고리를 처음 상태로 돌려놓음.
+// set the input box and the category back to the start, for the next task.
     });
     await _load();
-// 목록을 다시 불러와서 방금 추가한 게 보이게 함.
+// load the list again, so the new task shows up.
   }
 
   Future<void> _changeCategory(TaskStep step, String category) async {
     if (step.id == null) return;
     await TaskStore.updateCategory(widget.day, step.id!, category);
-// 저장된 할 일의 카테고리를 바꾼다.
+// change the category of the saved task.
     await _load();
   }
 
@@ -125,10 +125,10 @@ class _DayDialogState extends State<_DayDialog> {
   Widget build(BuildContext context) {
     final d = widget.day;
     final dateText = '${_weekdays[d.weekday - 1]}, ${_months[d.month - 1]} ${d.day}';
-// 예) "Tue, Oct 20". weekday는 월요일=1이라서 1을 빼서 목록 번호로 씀.
+// ex. Tue, Oct 20. weekday starts with Monday = 1, so take away 1 to use it as a list number.
     final hasText = _controller.text.trim().isNotEmpty;
     final unsure = hasText && _category == 'other';
-// 글은 썼는데 카테고리가 other면 잘 모르겠어요 상태. 안내 글을 보여줌.
+// if the user wrote text but the category is other, we are not sure. show the help text.
 
     return Dialog(
       backgroundColor: const Color(0xFFFDFBF7),
@@ -136,9 +136,9 @@ class _DayDialogState extends State<_DayDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
-// 큰 화면(크롬)에서 너무 넓어지지 않게 함.
+// do not let it get too wide on a big screen like Chrome.
         child: SingleChildScrollView(
-// 내용이 길어지거나 키보드가 올라오면 스크롤이 됨.
+// it scrolls when the content gets long or the keyboard comes up.
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -148,7 +148,7 @@ class _DayDialogState extends State<_DayDialog> {
                 children: [
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-// 뒤로 가기: 팝업을 닫으면 캘린더 화면이 다시 보임.
+// back button. closing the popup shows the calendar screen again.
                     icon: const Icon(Icons.arrow_back, color: ink),
                     tooltip: 'Back',
                   ),
@@ -159,7 +159,7 @@ class _DayDialogState extends State<_DayDialog> {
               ),
               const SizedBox(height: 8),
               if (_tasks.isEmpty)
-// 할 일이 없으면 안내 글, 있으면 아래 목록.
+// if there are no tasks, show a help text. if there are, show the list below.
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text('No tasks yet',
@@ -168,7 +168,7 @@ class _DayDialogState extends State<_DayDialog> {
                 )
               else
                 for (final s in _tasks) _buildTaskRow(s),
-// 저장된 할 일을 한 줄씩 보여줌
+// show the saved tasks, one row each.
               const Divider(height: 28),
               TextField(
                 controller: _controller,
@@ -180,7 +180,7 @@ class _DayDialogState extends State<_DayDialog> {
                 onChanged: (text) {
                   setState(() {
                     if (!_pickedByUser) _category = guessCategory(text);
-// 글이 바뀔 때마다 카테고리를 추측해서 칩을 미리 골라둠. 모르겠으면 other.
+// every time the text changes, guess the category and pick the chip first. if not sure, it is other.
                   });
                 },
               ),
@@ -197,7 +197,7 @@ class _DayDialogState extends State<_DayDialog> {
                       onSelected: (_) => setState(() {
                         _category = c;
                         _pickedByUser = true;
-// 사용자가 직접 고침. 이 뒤로는 추측이 덮어쓰지 않음.
+// the user changed it by hand. after this, the guess does not change it.
                       }),
                     ),
                 ],
@@ -207,7 +207,7 @@ class _DayDialogState extends State<_DayDialog> {
                   padding: const EdgeInsets.only(top: 8),
                   child: Text('Not sure about this one. Pick a category if you like.',
                       style: TextStyle(fontSize: 15, color: ink.withAlpha(153))),
-// 잘 모르겠을 때만 보이는 안내 글.
+// the help text. it shows only when we are not sure.
                 ),
               const SizedBox(height: 14),
               Row(
@@ -220,7 +220,7 @@ class _DayDialogState extends State<_DayDialog> {
                   const Spacer(),
                   ElevatedButton(
                     onPressed: hasText ? _add : null,
-// 글이 없으면 Add 버튼이 흐려짐.
+// if there is no text, the Add button looks faded and does nothing.
                     style: ElevatedButton.styleFrom(
                       backgroundColor: sage,
                       foregroundColor: Colors.white,
@@ -238,7 +238,7 @@ class _DayDialogState extends State<_DayDialog> {
   }
 
   Widget _buildTaskRow(TaskStep s) {
-// 저장된 할 일 한 줄: 시간 + 제목 + 카테고리(눌러서 바꾸기).
+// one saved task row: time + title + category (tap to change).
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -249,10 +249,10 @@ class _DayDialogState extends State<_DayDialog> {
             child: Text(s.title, style: const TextStyle(fontSize: 20, color: ink)),
           ),
           PopupMenuButton<String>(
-// 누르면 카테고리 목록이 뜨는 버튼.
+// a button that shows the category list when tapped.
             tooltip: 'Change category',
             onSelected: (c) => _changeCategory(s, c),
-// 하나를 고르면 그 카테고리로 바꿈.
+// when one is picked, change to that category.
             itemBuilder: (_) => [
               for (final c in categories)
                 PopupMenuItem(
@@ -272,3 +272,4 @@ class _DayDialogState extends State<_DayDialog> {
     );
   }
 }
+// end
