@@ -9,11 +9,11 @@ external JSPromise<JSString> _currentEmail();
 @JS('paceClerk.currentName')
 external JSPromise<JSString> _currentName();
 
+@JS('paceClerk.getToken')
+external JSPromise<JSString?> _getToken();
+
 @JS('paceClerk.login')
-external JSPromise<JSString> _login(
-  JSString email,
-  JSString password,
-);
+external JSPromise<JSString> _login(JSString email, JSString password);
 
 @JS('paceClerk.register')
 external JSPromise<JSString> _register(
@@ -23,9 +23,7 @@ external JSPromise<JSString> _register(
 );
 
 @JS('paceClerk.verifyEmail')
-external JSPromise<JSString> _verifyEmail(
-  JSString code,
-);
+external JSPromise<JSString> _verifyEmail(JSString code);
 
 @JS('paceClerk.logout')
 external JSPromise<JSAny?> _logout();
@@ -44,14 +42,13 @@ class ClerkBridge {
     return (await _currentName().toDart).toDart;
   }
 
-  static Future<String> login(
-    String email,
-    String password,
-  ) async {
-    return (await _login(
-      email.toJS,
-      password.toJS,
-    ).toDart).toDart;
+  static Future<String?> getToken() async {
+    final value = await _getToken().toDart;
+    return value?.toDart;
+  }
+
+  static Future<String> login(String email, String password) async {
+    return (await _login(email.toJS, password.toJS).toDart).toDart;
   }
 
   static Future<void> register(
@@ -59,11 +56,7 @@ class ClerkBridge {
     String email,
     String password,
   ) async {
-    await _register(
-      name.toJS,
-      email.toJS,
-      password.toJS,
-    ).toDart;
+    await _register(name.toJS, email.toJS, password.toJS).toDart;
   }
 
   static Future<String> verifyEmail(String code) async {
