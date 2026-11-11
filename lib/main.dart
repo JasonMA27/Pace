@@ -1,5 +1,3 @@
-import 'screens/focus_screen.dart';
-import 'screens/calendar_screen.dart';
 // bring the calendar screen file. It's used in home below.
 
 import 'package:flutter/material.dart';
@@ -69,11 +67,7 @@ class _PaceAppState extends State<PaceApp> {
         builder: (context, snapshot) {
           if (snapshot.connectionState !=
               ConnectionState.done) {
-            return const Scaffold(
-              body: Center(
-                child: CircularProgressIndicator(),
-              ),
-            );
+            return WelcomePage(auth: auth);
           }
 
           if (snapshot.hasError) {
