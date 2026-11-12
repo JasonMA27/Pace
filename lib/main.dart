@@ -1,5 +1,6 @@
 import 'screens/focus_screen.dart';
 import 'screens/calendar_screen.dart';
+import 'data/app_theme.dart';
 // bring the calendar screen file. It's used in home below.
 
 import 'package:flutter/material.dart';

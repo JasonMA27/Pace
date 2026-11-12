@@ -386,8 +386,7 @@ int daysInMonth = DateTime(month.year, month.month + 1, 0).day; // determines th
       // 1. Assign the AppBar to the Scaffold
       appBar: AppBar(
         title: const Text('My Calendar:'),
-        backgroundColor: const Color.fromARGB(255, 138, 154, 134),
-        centerTitle: true,
+        backgroundColor: Theme.of(context).colorScheme.primary, centerTitle: true,
       ),
 
       body: Center(
@@ -509,7 +508,7 @@ Expanded(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: isToday
-                  ? const Color.fromARGB(255, 138, 154, 134)
+                  ? Theme.of(context).colorScheme.primary
                   : Colors.transparent,
               shape: BoxShape.circle,
             ),
