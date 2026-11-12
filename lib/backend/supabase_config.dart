@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../clerk_bridge.dart';
+
 class SupabaseConfig {
   static const String url = String.fromEnvironment('SUPABASE_URL');
 
@@ -12,7 +14,11 @@ class SupabaseConfig {
       throw StateError('Supabase configuration is missing.');
     }
 
-    await Supabase.initialize(url: url, publishableKey: publishableKey);
+    await Supabase.initialize(
+      url: url,
+      publishableKey: publishableKey,
+      accessToken: ClerkBridge.getToken,
+    );
   }
 
   static SupabaseClient get client => Supabase.instance.client;

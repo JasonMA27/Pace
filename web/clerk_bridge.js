@@ -1,4 +1,3 @@
-
 (function () {
   let readyPromise;
 
@@ -29,19 +28,16 @@
   async function ensureSignedIn(clerk, result) {
     if (result.status !== "complete") {
       throw new Error(
-        "Additional authentication is required: " +
-        result.status
+        "Additional authentication is required: " + result.status,
       );
     }
 
     await clerk.setActive({
-      session: result.createdSessionId
+      session: result.createdSessionId,
     });
 
     const userId =
-      clerk.user?.id ||
-      clerk.session?.user?.id ||
-      result.createdUserId;
+      clerk.user?.id || clerk.session?.user?.id || result.createdUserId;
 
     if (!userId) {
       throw new Error("Could not retrieve Clerk user ID.");
@@ -56,22 +52,21 @@
       return clerk.user?.id || null;
     },
 
+    async getToken() {
+      const clerk = await ready();
+      return (await clerk.session?.getToken()) ?? null;
+    },
+
     async currentEmail() {
       const clerk = await ready();
 
-      return (
-        clerk.user?.primaryEmailAddress?.emailAddress || ""
-      );
+      return clerk.user?.primaryEmailAddress?.emailAddress || "";
     },
 
     async currentName() {
       const clerk = await ready();
 
-      return (
-        clerk.user?.firstName ||
-        clerk.user?.fullName ||
-        "Pace User"
-      );
+      return clerk.user?.firstName || clerk.user?.fullName || "Pace User";
     },
 
     async login(email, password) {
@@ -84,7 +79,7 @@
 
         const result = await clerk.client.signIn.create({
           identifier: email,
-          password: password
+          password: password,
         });
 
         return await ensureSignedIn(clerk, result);
@@ -104,11 +99,11 @@
         await clerk.client.signUp.create({
           firstName: name,
           emailAddress: email,
-          password: password
+          password: password,
         });
 
         await clerk.client.signUp.prepareEmailAddressVerification({
-          strategy: "email_code"
+          strategy: "email_code",
         });
 
         return "verification_required";
@@ -127,7 +122,7 @@
 
         const result =
           await clerk.client.signUp.attemptEmailAddressVerification({
-            code: code
+            code: code,
           });
 
         return await ensureSignedIn(clerk, result);
@@ -139,6 +134,6 @@
     async logout() {
       const clerk = await ready();
       await clerk.signOut();
-    }
+    },
   };
 })();
