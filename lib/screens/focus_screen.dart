@@ -29,9 +29,6 @@ class FocusScreen extends StatefulWidget {
 
 class _FocusScreenState extends State<FocusScreen> {
 // memory box for the focus screen. Actual code is all here.
-
-  static const Color sage = Color(0xFF8A9A86);
-// name sage green color as "sage", this use on every background.
 // static const = it's the same everywhere, never changes.
 
   static const Color ink = Color(0xFF2C302E);
@@ -202,8 +199,7 @@ class _FocusScreenState extends State<FocusScreen> {
 
     return Scaffold(
 // Scaffold: the basic frame of one screen (background, space for the body).
-      backgroundColor: sage,
-// the background color is sage green.
+    backgroundColor: Theme.of(context).primaryColor,
       body: SafeArea(
 // SafeArea: pushes things inward so the notch (camera hole) at the top of the phone or the bar at the bottom doesn't cover them.
         child: Padding(
@@ -465,7 +461,7 @@ class _FocusScreenState extends State<FocusScreen> {
         Row(
 // two small buttons side by side.
           children: [
-            Expanded(child: _secondaryButton('Remind me in 30 min', enabled ? _remindLater : null)),
+            Expanded(child: _secondaryButton('Set reminder', enabled ? _remindLater : null)),
 // Expanded: each takes the same share of the width. the first small button.
             const SizedBox(width: 10),
             Expanded(child: _secondaryButton(atEnd ? 'Skip for now' : 'Make it easier', enabled ? _simplify : null)),

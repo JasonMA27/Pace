@@ -1,5 +1,6 @@
 import 'screens/focus_screen.dart';
 import 'screens/calendar_screen.dart';
+import 'data/app_theme.dart';
 // bring the calendar screen file. It's used in home below.
 
 import 'package:flutter/material.dart';
@@ -54,53 +55,61 @@ class _PaceAppState extends State<PaceApp> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Pace',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF8A9A86),
-        ),
-      ),
-      home: FutureBuilder<String?>(
-        future: session,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState !=
-              ConnectionState.done) {
-            return const Scaffold(
-              body: Center(
-                child: CircularProgressIndicator(),
-              ),
-            );
-          }
+Widget build(BuildContext context) {
+  return ValueListenableBuilder<Color>(
+    valueListenable: AppTheme.selectedColor,
+    builder: (context, color, child) {
+      return MaterialApp(
+        title: 'Pace',
+        debugShowCheckedModeBanner: false,
 
-          if (snapshot.hasError) {
-            return Scaffold(
-              body: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('Startup error: ${snapshot.error}'),
-                    ElevatedButton(
-                      onPressed: refreshSession,
-                      child: const Text('Retry'),
-                    ),
-                  ],
+                  theme: ThemeData(
+            useMaterial3: true,
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: color,
+            ).copyWith(
+              primary: color,
+            ),
+            primaryColor: color,
+          ),
+
+        home: FutureBuilder<String?>(
+          future: session,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Scaffold(
+                body: Center(
+                  child: CircularProgressIndicator(),
                 ),
-              ),
-            );
-          }
+              );
+            }
 
-          if (snapshot.data != null) {
-            return MainApp(userId: snapshot.data!);
-          }
+            if (snapshot.hasError) {
+              return Scaffold(
+                body: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('Startup error: ${snapshot.error}'),
+                      ElevatedButton(
+                        onPressed: refreshSession,
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
 
-          return WelcomePage(auth: auth);
-        },
-      ),
-// FocusScreen() -> CalendarScreen(). This is for testing. To see the Focus Screen, change it back to FocusScreen().
+            if (snapshot.data != null) {
+              return MainApp(userId: snapshot.data!);
+            }
+
+            return WelcomePage(auth: auth);
+            },
+          ),
+        );
+      },
     );
   }
 }
