@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pace/data/app_theme.dart';
 
 class ProfileSettings extends StatefulWidget {
   const ProfileSettings({super.key});
@@ -10,6 +11,8 @@ class ProfileSettings extends StatefulWidget {
 class _ProfileSettingsState extends State<ProfileSettings> {
   Color selectedColor = const Color(0xFF8A9A86);
   String selectedTheme = 'Sage Green';
+  String _profileName = '';
+  String _userEmail = '';
 
   final Map<String, Color> themeColors = {
     'Sage Green': const Color(0xFF8A9A86),
@@ -31,13 +34,13 @@ class _ProfileSettingsState extends State<ProfileSettings> {
               return ListTile(
                 leading: CircleAvatar(backgroundColor: entry.value, radius: 15),
                 title: Text(entry.key),
-                trailing: selectedTheme == entry.key
-                    ? const Icon(Icons.check)
-                    : null,
+                trailing: AppTheme.selectedTheme == entry.key
+                  ? const Icon(Icons.check)
+                  : null,
                 onTap: () {
                   setState(() {
-                    selectedTheme = entry.key;
-                    selectedColor = entry.value;
+                    AppTheme.selectedTheme = entry.key;
+                    AppTheme.selectedColor.value = entry.value;
                   });
 
                   Navigator.pop(dialogContext);
@@ -50,6 +53,79 @@ class _ProfileSettingsState extends State<ProfileSettings> {
     );
   }
 
+  void _showEditProfileDialog() {
+  final nameController = TextEditingController(
+    text: _profileName,
+  );
+
+  final emailController = TextEditingController(
+    text: _userEmail,
+  );
+
+  showDialog(
+    context: context,
+    builder: (dialogContext) {
+      return AlertDialog(
+        title: const Text('Edit Profile'),
+
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+
+              // Name field
+              TextField(
+                controller: nameController,
+                decoration: const InputDecoration(
+                  labelText: 'Name',
+                  hintText: 'Enter your name',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+
+              const SizedBox(height: 15),
+
+              // Email field
+              TextField(
+                controller: emailController,
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  hintText: 'Enter your email',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+            },
+            child: const Text('Cancel'),
+          ),
+
+          ElevatedButton(
+            onPressed: () {
+              setState(() {
+                _profileName = nameController.text;
+                _userEmail = emailController.text;
+              });
+
+              Navigator.pop(dialogContext);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      );
+    },
+  ).then((_) {
+    nameController.dispose();
+    emailController.dispose();
+  });
+}
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -57,7 +133,7 @@ class _ProfileSettingsState extends State<ProfileSettings> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Profile Settings'),
-        backgroundColor: selectedColor,
+        backgroundColor: Theme.of(context).colorScheme.primary,
         foregroundColor: Colors.white,
       ),
       body: SingleChildScrollView(
@@ -71,7 +147,7 @@ class _ProfileSettingsState extends State<ProfileSettings> {
                     children: [
                       CircleAvatar(
                         radius: 50,
-                        backgroundColor: selectedColor,
+                        backgroundColor: Theme.of(context).colorScheme.primary,
                         child: const Icon(
                           Icons.person,
                           size: 50,
@@ -84,7 +160,7 @@ class _ProfileSettingsState extends State<ProfileSettings> {
                         child: Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: selectedColor,
+                            color: Theme.of(context).colorScheme.primary,
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 2),
                           ),
@@ -98,17 +174,14 @@ class _ProfileSettingsState extends State<ProfileSettings> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'John Doe',
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                  Text(
+                    _profileName,
+                    style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'john.doe@email.com',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: isDark ? Colors.white54 : Colors.grey[600],
-                    ),
+                    _userEmail,
+                    style: TextStyle(fontSize: 12),
                   ),
                 ],
               ),
@@ -123,25 +196,9 @@ class _ProfileSettingsState extends State<ProfileSettings> {
                   context,
                   icon: Icons.person_outline,
                   title: 'Edit Profile',
-                  subtitle: 'Name, bio, photo',
+                  subtitle: 'Name & email',
                   isDark: isDark,
-                  onTap: () {},
-                ),
-                _buildSettingTile(
-                  context,
-                  icon: Icons.email_outlined,
-                  title: 'Email',
-                  subtitle: 'john.doe@email.com',
-                  isDark: isDark,
-                  onTap: () {},
-                ),
-                _buildSettingTile(
-                  context,
-                  icon: Icons.phone_outlined,
-                  title: 'Phone',
-                  subtitle: '+1 234 567 8900',
-                  isDark: isDark,
-                  onTap: () {},
+                  onTap: _showEditProfileDialog,
                 ),
               ],
             ),
@@ -154,17 +211,9 @@ class _ProfileSettingsState extends State<ProfileSettings> {
                   context,
                   icon: Icons.palette_outlined,
                   title: 'App Theme',
-                  subtitle: selectedTheme,
+                  subtitle: AppTheme.selectedTheme,
                   isDark: isDark,
                   onTap: _chooseTheme,
-                ),
-                _buildSettingTile(
-                  context,
-                  icon: Icons.font_download_outlined,
-                  title: 'Font Style',
-                  subtitle: 'Default',
-                  isDark: isDark,
-                  onTap: () {},
                 ),
                 _buildSwitchTile(
                   context,
@@ -174,85 +223,8 @@ class _ProfileSettingsState extends State<ProfileSettings> {
                   value: true,
                   onChanged: (v) {},
                 ),
-                _buildSettingTile(
-                  context,
-                  icon: Icons.schedule_outlined,
-                  title: 'Reminder Time',
-                  subtitle: '15 minutes before',
-                  isDark: isDark,
-                  onTap: () {},
-                ),
-                _buildSwitchTile(
-                  context,
-                  icon: Icons.dark_mode_outlined,
-                  title: 'Dark Mode',
-                  isDark: isDark,
-                  value: isDark,
-                  onChanged: (v) {},
-                ),
-                _buildSwitchTile(
-                  context,
-                  icon: Icons.language_outlined,
-                  title: 'Language',
-                  isDark: isDark,
-                  value: false,
-                  subtitle: 'English',
-                  onChanged: (v) {},
-                ),
               ],
             ),
-            _buildSection(
-              context,
-              title: 'Connected Accounts',
-              isDark: isDark,
-              children: [
-                _buildSettingTile(
-                  context,
-                  icon: Icons.link,
-                  title: 'Google',
-                  subtitle: 'Connected',
-                  isDark: isDark,
-                  trailing: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.green.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Text(
-                      'Connected',
-                      style: TextStyle(color: Colors.green, fontSize: 12),
-                    ),
-                  ),
-                  onTap: () {},
-                ),
-                _buildSettingTile(
-                  context,
-                  icon: Icons.link_off,
-                  title: 'Facebook',
-                  subtitle: 'Not connected',
-                  isDark: isDark,
-                  trailing: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Text(
-                      'Connect',
-                      style: TextStyle(color: Colors.blue, fontSize: 12),
-                    ),
-                  ),
-                  onTap: () {},
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
           ],
         ),
       ),
@@ -355,7 +327,7 @@ class _ProfileSettingsState extends State<ProfileSettings> {
       trailing: Switch(
         value: value,
         onChanged: onChanged,
-        activeThumbColor: selectedColor,
+        activeThumbColor: Theme.of(context).colorScheme.primary,
       ),
     );
   }

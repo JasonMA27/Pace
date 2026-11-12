@@ -28,7 +28,6 @@ class _GoogleBottomBarState extends State<GoogleBottomBar> {
     final screens = <Widget>[
       const FocusScreen(),
       CalendarScreen(userId: widget.userId),
-      WelcomePage(auth: ClerkPaceAuth()),
       const ProfilePage1(),
     ];
 
@@ -62,11 +61,6 @@ final _navBarItems = [
     icon: const Icon(Icons.calendar_month),
     title: const Text("Calendar"),
     selectedColor: Colors.green,
-  ),
-  SalomonBottomBarItem(
-    icon: const Icon(Icons.notifications),
-    title: const Text("Welcome"),
-    selectedColor: Colors.orange,
   ),
   SalomonBottomBarItem(
     icon: const Icon(Icons.person),

@@ -24,9 +24,8 @@ class _ReminderScreenState extends State<ReminderScreen> {
   static const Color ink = Color(0xFF2C302E);
 // same color names as the focus screen. sage is the background, ink is the text.
 
-  // change to Duration(seconds: 10) while testing.
-  static const Duration _total = Duration(seconds: 10);
-// the total waiting time is 30 minutes. Duration is a length of time. for testing, use seconds: 10 so it ends in 10 seconds.
+  // length of timer duration (specified by the user in settings)
+  static Duration _total = Duration(minutes: 10); // make this dynamic
 
   late Duration _remaining;
 // the time left. late means it is empty now, but it will be filled before it is used. (it is filled in initState below)
@@ -77,6 +76,57 @@ class _ReminderScreenState extends State<ReminderScreen> {
 // the text, like 28:30.
   }
 
+// prompts the user to change the timer duration if needed 
+void _showDurationDialog() {
+  final controller = TextEditingController(
+    text: _total.inMinutes.toString(),
+  );
+
+  showDialog(
+    context: context,
+    builder: (dialogContext) {
+      return AlertDialog(
+        title: const Text('Change Timer Duration'),
+
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(
+            labelText: 'Duration (minutes)',
+            hintText: 'Enter minutes',
+            border: OutlineInputBorder(),
+          ),
+        ),
+
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+            },
+            child: const Text('Cancel'),
+          ),
+
+          ElevatedButton(
+            onPressed: () {
+              final minutes = int.tryParse(controller.text);
+
+              if (minutes != null && minutes > 0) {
+                setState(() {
+                  _total = Duration(minutes: minutes);
+                  _remaining = _total;
+                });
+
+                Navigator.pop(dialogContext);
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      );
+    },
+  ).then((_) => controller.dispose());
+}
+
   double get _progress =>
       _remaining.inSeconds / _total.inSeconds; // 1.0 -> 0.0
 // how much of the ring is left (0 to 1). 1710 / 1800 = 0.95. it starts at 1.0 and ends at 0.0.
@@ -84,7 +134,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: sage,
+      backgroundColor: Theme.of(context).colorScheme.primary,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
@@ -235,30 +285,26 @@ class _ReminderScreenState extends State<ReminderScreen> {
             child: const Text("I'm ready, start now"),
           ),
         ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 52,
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: () {
-              NotificationService.cancelReminder();
-// the user does not want the reminder, so cancel the notification.
-              Navigator.of(context).pop();
-// this button also goes back to the focus screen.
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white.withAlpha(102),
-              foregroundColor: ink,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20)),
-              textStyle: const TextStyle(fontSize: 14),
-            ),
-            child: const Text('Cancel reminder'),
-          ),
-        ),
+        const SizedBox(height: 12),
+        // Change Duration Button
+      SizedBox(
+        height: 50,
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          onPressed: _showDurationDialog,
+          icon: const Icon(Icons.timer_outlined),
+          label: Text('Change Duration (${_total.inMinutes} min)'),
+          style: OutlinedButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            foregroundColor: ink,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              )
+            )
+          )
+        ) 
       ],
-    );
+    ); 
   }
 }
 // end
