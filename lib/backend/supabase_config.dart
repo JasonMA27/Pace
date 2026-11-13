@@ -3,11 +3,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../clerk_bridge.dart';
 
 class SupabaseConfig {
-  static const String url = String.fromEnvironment('SUPABASE_URL');
+  static const String url = "https://bxpziwwtmykbjcgnojla.supabase.co/";
 
-  static const String publishableKey = String.fromEnvironment(
-    'SUPABASE_PUBLISHABLE_KEY',
-  );
+  static const String publishableKey = "sb_publishable_LHabp90aq19IypYlMlaoug_lMNQB68E";
 
   static Future<void> initialize() async {
     if (url.isEmpty || publishableKey.isEmpty) {
