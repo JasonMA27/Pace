@@ -77,9 +77,7 @@ class DatabaseHelper {
       CREATE TABLE users (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
-        email TEXT NOT NULL UNIQUE,
-        password_salt TEXT,
-        password_hash TEXT
+        email TEXT NOT NULL UNIQUE
       )
     ''');
 

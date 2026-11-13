@@ -1,52 +1,132 @@
+import 'screens/focus_screen.dart';
+import 'screens/calendar_screen.dart';
+import 'data/app_theme.dart';
+// bring the calendar screen file. It's used in home below.
+
 import 'package:flutter/material.dart';
 // bring Flutter's tools box to use Text, Scaffold, etc.
 
-import 'widgets/nav_bar.dart';
+import 'service/notification.dart';
 
+// bring notification file.
 import 'package:flutter/foundation.dart';
+
+import 'backend/supabase_config.dart';
+
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
+import 'pace_auth.dart';
+import 'screens/welcome_screen.dart';
+import 'widgets/nav_bar.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // needed before using phone features at app start.
 
   if (kIsWeb) {
     databaseFactory = databaseFactoryFfiWeb;
   }
 
-  runApp(const MainApp());
+  await NotificationService.init();
+  // turn on notifications. it asks the user for permission on the first run.
+
+  await SupabaseConfig.initialize();
+
+  runApp(const PaceApp());
 }
-// end of main.
+
+class PaceApp extends StatefulWidget {
+  const PaceApp({super.key});
+
+  @override
+  State<PaceApp> createState() => _PaceAppState();
+}
+
+class _PaceAppState extends State<PaceApp> {
+  final ClerkPaceAuth auth = ClerkPaceAuth();
+
+  late Future<String?> session;
+
+  @override
+  void initState() {
+    super.initState();
+    session = auth.restoreSession();
+  }
+
+  void refreshSession() {
+    setState(() {
+      session = auth.restoreSession();
+    });
+  }
+
+  @override
+Widget build(BuildContext context) {
+  return ValueListenableBuilder<Color>(
+    valueListenable: AppTheme.selectedColor,
+    builder: (context, color, child) {
+      return MaterialApp(
+        title: 'Pace',
+        debugShowCheckedModeBanner: false,
+
+        theme: ThemeData(
+          useMaterial3: true,
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: color,
+          ).copyWith(
+            primary: color,
+          ),
+          primaryColor: color,
+        ),
+
+        home: FutureBuilder<String?>(
+          future: session,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Scaffold(
+                body: Center(
+                  child: CircularProgressIndicator(),
+                ),
+              );
+            }
+
+            if (snapshot.hasError) {
+              return Scaffold(
+                body: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('Startup error: ${snapshot.error}'),
+                      ElevatedButton(
+                        onPressed: refreshSession,
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
+
+            if (snapshot.data != null) {
+              return MainApp(userId: snapshot.data!);
+            }
+
+            return WelcomePage(auth: auth);
+          },
+        ),
+      );
+    },
+  );
+}
+}
 
 class MainApp extends StatelessWidget {
-  const MainApp({super.key});
+  final String userId;
+
+  const MainApp({super.key, required this.userId});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      home: const GoogleBottomBar(),
-      title: 'Pace.',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF8A9A86)),
-      ),
-    );
+    return GoogleBottomBar(userId: userId);
   }
 }
-

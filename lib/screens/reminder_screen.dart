@@ -1,58 +1,60 @@
 import 'dart:async';
-import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
-// 앞 파일과 같은 3개. 타이머, 숫자 폭 맞추기, 화면 부품.
+// same 3 imports as the focus screen. timer, same-width numbers, screen parts.
+
+import '../service/notification.dart';
+// the phone notification helper. it sends a notification even when the app is closed.
 
 class ReminderScreen extends StatefulWidget {
-// 재알림 화면 부품. 남은 시간이 계속 바뀌어서 StatefulWidget임.
+// the reminder screen. the time left keeps changing, so it is a StatefulWidget.
 
   final String taskTitle;
-// 이 화면이 받아서 보여줄 다음 할 일 제목. Focus Screen에서 넘겨줌.
+// the next task title to show on this screen. the focus screen gives it.
 
   const ReminderScreen({super.key, required this.taskTitle});
-// 만들 때 taskTitle을 꼭 줘야 함 (required).
+// how to make this screen. taskTitle is required.
 
   @override
   State<ReminderScreen> createState() => _ReminderScreenState();
-// 기억 상자 만들기.
+// make the memory box for the changing values.
 }
 
 class _ReminderScreenState extends State<ReminderScreen> {
   static const Color sage = Color(0xFF8A9A86);
   static const Color ink = Color(0xFF2C302E);
-// 앞 파일과 같은 색 이름.
+// same color names as the focus screen. sage is the background, ink is the text.
 
-  // Change to Duration(seconds: 10) while testing.
-  static const Duration _total = Duration(minutes: 30);
-// 전체 시간 30분. Duration은 시간 길이를 담는 종류. 테스트할 때는 seconds: 10으로 바꾸면 10초 만에 끝나서 편함.
+  // length of timer duration (specified by the user in settings)
+  static Duration _total = Duration(minutes: 10); // make this dynamic
 
   late Duration _remaining;
-// 남은 시간. late는 지금은 비워 두지만 쓰기 전에 꼭 채운다는 약속. (아래 initState에서 채움)
+// the time left. late means it is empty now, but it will be filled before it is used. (it is filled in initState below)
 
   Timer? _timer;
-// 1초마다 움직이는 타이머를 담는 칸.
+// the timer that ticks every second. ? means it might be null.
 
   bool get _finished => _remaining <= Duration.zero;
-// 끝났는지 알려주는 계산. 남은 시간이 0 이하면 true. bool은 맞다/아니다 값임.
+// tells if the waiting time is over. true when the time left is 0 or less. bool is a true or false value.
 
   @override
   void initState() {
-// 화면이 만들어질 때 한 번 실행.
+// runs once when this screen is made.
     super.initState();
     _remaining = _total;
-// 남은 시간을 30분으로 채움.
+// start with the full 30 minutes left.
+    NotificationService.scheduleReminder(taskTitle: widget.taskTitle, after: _total);
+// ask the phone to show a notification after 30 minutes. the phone keeps this even if the app is closed.
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-// 1초마다 아래 중괄호 안을 실행.
+// run the code inside the braces every second.
       if (_finished) return;
-// 이미 끝났으면 아무것도 안 함.
+// if the time is already over, do nothing.
       setState(() => _remaining -= const Duration(seconds: 1));
-// 남은 시간에서 1초를 빼고, 화면을 다시 그림.
+// take 1 second off the time left, and draw the screen again.
       if (_finished) {
-// 빼고 나서 0이 됐다면
+// if the time just reached 0
         _timer?.cancel();
-// 타이머를 끔 (더 돌 필요 없으니까).
-        // TODO: fire a local notification + TTS nudge here.
-// 나중에 여기서 진짜 알림 + 음성을 보낼 자리. 지금은 비어 있음.
+// turn off the timer. it does not need to run anymore.
+        // the phone notification was already scheduled in initState, so nothing more is needed here.
       }
     });
   }
@@ -60,34 +62,85 @@ class _ReminderScreenState extends State<ReminderScreen> {
   @override
   void dispose() {
     _timer?.cancel();
-// 화면이 닫힐 때 타이머를 끔. (안 끄면 화면이 없는데도 계속 돌음)
+// turn off the timer when this screen closes. if not, it keeps running even without the screen.
     super.dispose();
   }
 
   String get _timeText {
-// 남은 시간을 "28:30" 같은 글자로 만들어 줌.
+// makes the time left into text like 28:30.
     final m = _remaining.inMinutes.toString().padLeft(2, '0');
-// 남은 시간을 분으로 (1710초 → 28), 두 자리로 맞춤.
+// the minutes left (1710 seconds -> 28), with 2 digits.
     final s = (_remaining.inSeconds % 60).toString().padLeft(2, '0');
-// 남은 초를 60으로 나눈 나머지 (1710 % 60 = 30). 두 자리로.
+// the seconds left after the full minutes (1710 % 60 = 30), with 2 digits.
     return '$m:$s';
-// "28:30"
+// the text, like 28:30.
   }
+
+// prompts the user to change the timer duration if needed 
+void _showDurationDialog() {
+  final controller = TextEditingController(
+    text: _total.inMinutes.toString(),
+  );
+
+  showDialog(
+    context: context,
+    builder: (dialogContext) {
+      return AlertDialog(
+        title: const Text('Change Timer Duration'),
+
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(
+            labelText: 'Duration (minutes)',
+            hintText: 'Enter minutes',
+            border: OutlineInputBorder(),
+          ),
+        ),
+
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+            },
+            child: const Text('Cancel'),
+          ),
+
+          ElevatedButton(
+            onPressed: () {
+              final minutes = int.tryParse(controller.text);
+
+              if (minutes != null && minutes > 0) {
+                setState(() {
+                  _total = Duration(minutes: minutes);
+                  _remaining = _total;
+                });
+
+                Navigator.pop(dialogContext);
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      );
+    },
+  ).then((_) => controller.dispose());
+}
 
   double get _progress =>
       _remaining.inSeconds / _total.inSeconds; // 1.0 -> 0.0
-// 링이 얼마나 남았는지(0~1). 1710 / 1800 = 0.95. 처음엔 1.0, 끝나면 0.0임.
+// how much of the ring is left (0 to 1). 1710 / 1800 = 0.95. it starts at 1.0 and ends at 0.0.
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: sage,
+      backgroundColor: Theme.of(context).colorScheme.primary,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-// 앞 화면과 같은 뼈대 (배경, 안전 영역, 여백, 세로 쌓기).
+// same frame as the focus screen: background, safe area, space around, stack from top to bottom.
             children: [
               const Text(
                 'Pace.',
@@ -97,15 +150,15 @@ class _ReminderScreenState extends State<ReminderScreen> {
                   color: Colors.white,
                 ),
               ),
-// 맨 위 로고 글자.
+// the logo text at the top.
               const Spacer(),
-// 남는 공간 (위쪽).
+// empty space above the panel.
               _buildTimerPanel(),
-// 가운데 패널.
+// the panel in the middle.
               const Spacer(),
-// 남는 공간 (아래쪽). Spacer가 위아래로 2개라서 패널이 가운데 옴.
+// empty space below the panel. there are 2 Spacer, so the panel stays in the center.
               _buildActions(),
-// 아래 버튼 2개.
+// the 2 buttons at the bottom.
             ],
           ),
         ),
@@ -113,7 +166,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
     );
   }
 
-  // Frosted panel with the countdown ring
+  // frosted panel with the countdown ring
   Widget _buildTimerPanel() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 32),
@@ -134,12 +187,12 @@ class _ReminderScreenState extends State<ReminderScreen> {
           ),
         ],
       ),
-// 여기까지 Focus Screen의 뿌연 패널과 똑같은 꾸미기 (반투명 흰색, 둥근 모서리, 테두리, 빛 번짐 2겹).
+// the look is the same as the blurry panel on the focus screen: see-through white, round corners, border, 2 layers of glow.
       child: Column(
         children: [
           Text(
             _finished ? "It's time to start" : 'Take a breather',
-// 끝났으면 "It's time to start", 아니면 "Take a breather". 이게 시간이 0이 되면 글자가 바뀌는 부분.
+// when the time is over, show It's time to start. if not, show Take a breather. this is where the text changes at 0.
             style: const TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w700,
@@ -150,37 +203,37 @@ class _ReminderScreenState extends State<ReminderScreen> {
           SizedBox(
             width: 220,
             height: 220,
-// 링 영역 크기 220×220.
+// the ring area is 220 by 220.
             child: Stack(
-// Stack: 부품들을 겹쳐서 쌓음 (링 위에 숫자 글자).
+// Stack puts parts on top of each other. here the time text goes on top of the ring.
               alignment: Alignment.center,
-// 겹친 것들을 가운데 맞춤.
+// put the stacked parts in the center.
               children: [
                 SizedBox.expand(
-// 부모 크기(220×220)만큼 꽉 채움.
+// fill the whole parent size (220 by 220).
                   child: CircularProgressIndicator(
-// 동그란 링 진행 표시.
+// the round ring that shows progress.
                     value: _progress,
-// 링이 얼마나 찼는지 (1.0 → 0.0으로 줄음).
+// how full the ring is. it goes from 1.0 down to 0.0.
                     strokeWidth: 8,
-// 링 두께.
+// the ring thickness.
                     strokeCap: StrokeCap.round,
-// 링 끝을 둥글게.
+// make the ring ends round.
                     backgroundColor: Colors.white.withAlpha(120),
-// 링의 빈 부분 색 (반투명 흰색).
+// the color of the empty part of the ring: see-through white.
                     valueColor: const AlwaysStoppedAnimation<Color>(sage),
-// 링의 찬 부분 색 (sage green).
+// the color of the filled part of the ring: sage green.
                   ),
                 ),
                 Text(
                   _timeText,
-// 가운데 "28:30" 글자.
+// the time text in the center, like 28:30.
                   style: const TextStyle(
                     fontSize: 48,
                     fontWeight: FontWeight.w700,
                     color: ink,
                     fontFeatures: [FontFeature.tabularFigures()],
-// 숫자 폭을 똑같이 해서, 1초마다 숫자가 바뀌어도 글자가 흔들리지 않음.
+// make every number the same width, so the text does not shake when the numbers change every second.
                   ),
                 ),
               ],
@@ -194,7 +247,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
           const SizedBox(height: 6),
           Text(
             widget.taskTitle,
-// 다음 할 일 제목. widget.은 "내 부모 부품(ReminderScreen)이 가진 값"을 꺼내는 방법.
+// the next task title. widget. is how to get a value from the parent part (ReminderScreen).
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 18,
@@ -215,8 +268,12 @@ class _ReminderScreenState extends State<ReminderScreen> {
           height: 64,
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(),
-// 누르면 이 화면을 닫고 이전 화면(Focus Screen)으로 돌아감. pop = "맨 위 화면 꺼내기".
+            onPressed: () {
+              NotificationService.cancelReminder();
+// the user is ready now, so the notification is not needed anymore. cancel it.
+              Navigator.of(context).pop();
+// close this screen and go back to the focus screen. pop means take off the top screen.
+            },
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFFDFBF7),
               foregroundColor: ink,
@@ -228,25 +285,26 @@ class _ReminderScreenState extends State<ReminderScreen> {
             child: const Text("I'm ready, start now"),
           ),
         ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 52,
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(),
-// 이 버튼도 똑같이 이전 화면으로 돌아감.
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white.withAlpha(102),
-              foregroundColor: ink,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20)),
-              textStyle: const TextStyle(fontSize: 14),
-            ),
-            child: const Text('Cancel reminder'),
-          ),
-        ),
+        const SizedBox(height: 12),
+        // Change Duration Button
+      SizedBox(
+        height: 50,
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          onPressed: _showDurationDialog,
+          icon: const Icon(Icons.timer_outlined),
+          label: Text('Change Duration (${_total.inMinutes} min)'),
+          style: OutlinedButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            foregroundColor: ink,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              )
+            )
+          )
+        ) 
       ],
-    );
+    ); 
   }
 }
+// end

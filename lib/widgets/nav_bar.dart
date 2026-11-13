@@ -1,14 +1,20 @@
+
 import 'package:flutter/material.dart';
 import 'package:salomon_bottom_bar/salomon_bottom_bar.dart';
-import '../pace_auth.dart';
 
+import '../pace_auth.dart';
 import '../screens/calendar_screen.dart';
 import '../screens/focus_screen.dart';
 import '../screens/profile_page.dart';
 import '../screens/welcome_screen.dart';
 
 class GoogleBottomBar extends StatefulWidget {
-  const GoogleBottomBar({super.key});
+  final String userId;
+
+  const GoogleBottomBar({
+    super.key,
+    required this.userId,
+  });
 
   @override
   State<GoogleBottomBar> createState() => _GoogleBottomBarState();
@@ -17,18 +23,15 @@ class GoogleBottomBar extends StatefulWidget {
 class _GoogleBottomBarState extends State<GoogleBottomBar> {
   int _selectedIndex = 0;
 
-  // The screens that the navigation bar will display
-  final List<Widget> screens = [
-    const FocusScreen(),
-    const CalendarScreen(),
-    WelcomePage(auth: SqlitePaceAuth()),
-    const ProfilePage1(), 
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final screens = <Widget>[
+      const FocusScreen(),
+      CalendarScreen(userId: widget.userId),
+      const ProfilePage1(),
+    ];
+
     return Scaffold(
-      // Display the currently selected screen
       body: screens[_selectedIndex],
 
       bottomNavigationBar: SalomonBottomBar(
@@ -58,11 +61,6 @@ final _navBarItems = [
     icon: const Icon(Icons.calendar_month),
     title: const Text("Calendar"),
     selectedColor: Colors.green,
-  ),
-  SalomonBottomBarItem(
-    icon: const Icon(Icons.notifications),
-    title: const Text("Welcome"),
-    selectedColor: Colors.orange,
   ),
   SalomonBottomBarItem(
     icon: const Icon(Icons.person),

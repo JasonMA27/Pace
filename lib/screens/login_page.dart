@@ -11,7 +11,7 @@ const teal = Color(0xFF91A18F);
 class LoginPage extends StatefulWidget {
 
   final PaceAuth auth;
-  final VoidCallback onLoginSuccess;
+  final ValueChanged<String> onLoginSuccess;
 
   const LoginPage({ super.key, required this.auth,
   required this.onLoginSuccess,
@@ -49,9 +49,65 @@ class _LoginPageState extends State<LoginPage> {
 
           ? null : 'Enter a valid email address';
 
+Future<void> verifyRegistration() async {
+  final auth = widget.auth;
+
+  if (auth is! ClerkPaceAuth) return;
+
+  final controller = TextEditingController();
+
+  final code = await showDialog<String>(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Verify your email'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'Enter the verification code sent to your email.',
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: controller,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Verification code',
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            Navigator.pop(ctx, controller.text.trim());
+          },
+          child: const Text('Verify'),
+        ),
+      ],
+    ),
+  );
+
+  controller.dispose();
+
+  if (code == null || code.isEmpty) return;
+
+  await perform(() async {
+    final userId = await auth.verifyEmail(code);
+
+    if (!mounted) return;
+
+    widget.onLoginSuccess(userId);
+  });
+}
 
 
-  Future<void> perform(
+
+Future<void> perform(
   Future<void> Function() action, {
   VoidCallback? onSuccess,
 }) async {
@@ -86,6 +142,32 @@ class _LoginPageState extends State<LoginPage> {
   } finally {
     if (mounted) setState(() => busy = false);
   }
+} // perform ends here
+
+Future<void> performLogin() async {
+  if (busy) return;
+
+  setState(() => busy = true);
+
+  try {
+    final userId = await widget.auth.login(
+      email.text.trim(),
+      password.text,
+      remember,
+    );
+
+    if (!mounted) return;
+    widget.onLoginSuccess(userId);
+  } catch (error) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(error.toString().replaceFirst('Exception: ', '')),
+      ),
+    );
+  } finally {
+    if (mounted) setState(() => busy = false);
+  }
 }
 
 
@@ -94,22 +176,20 @@ void submit() {
   if (!form.currentState!.validate()) return;
   FocusScope.of(context).unfocus();
 
-  if (registering) {
-    perform(() => widget.auth.register(
+if (registering) {
+  perform(
+    () => widget.auth.register(
       name.text.trim(),
       email.text.trim(),
       password.text,
-    ));
-  } else {
-    perform(
-      () => widget.auth.login(
-        email.text.trim(),
-        password.text,
-        remember,
-      ),
-      onSuccess: widget.onLoginSuccess,
-    );
-  }
+    ),
+    onSuccess: () {
+      verifyRegistration();
+    },
+  );
+} else {
+  performLogin();
+}
 }
 
 
