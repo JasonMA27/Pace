@@ -39,9 +39,11 @@ class _ProfileSettingsState extends State<ProfileSettings> {
                   : null,
                 onTap: () {
                   setState(() {
-                    AppTheme.selectedTheme = entry.key;
-                    AppTheme.selectedColor.value = entry.value;
+                    selectedTheme = entry.key;
+                    selectedColor = entry.value;
                   });
+
+                  AppTheme.selectedColor.value = entry.value;
 
                   Navigator.pop(dialogContext);
                 },
