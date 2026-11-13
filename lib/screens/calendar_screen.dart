@@ -2,6 +2,12 @@ import 'package:flutter/material.dart';
 import '../models/task_step.dart';
 import '../database/task_methods.dart';
 import 'package:uuid/uuid.dart';
+import 'package:uuid/uuid.dart';
+import '../logic/category_guess.dart';
+// the function that guesses the category from the text.
+import '../logic/ladders.dart';
+// the category list and the names shown on the screen.
+
 
 class CalendarScreen extends StatefulWidget {
   final String userId;
@@ -44,10 +50,15 @@ Future<void> _loadTasks() async {
         '${dateTime.minute.toString().padLeft(2, '0')}';
 
     loadedTasks.putIfAbsent(key, () => []);
-    loadedTasks[key]!.add(
-      TaskStep(
-        title: row['title'] as String,
-        time: time,
+      final rawType = row['task_type'] as String? ?? 'other';
+// the category saved in the database. if it is empty, use other.
+      final category = categories.contains(rawType) ? rawType : 'other';
+// old tasks have assignment. it is not in our list, so show it as other.
+      loadedTasks[key]!.add(
+        TaskStep(
+          title: row['title'] as String,
+          time: time,
+          category: category,
       ),
     );
   }
@@ -104,6 +115,11 @@ Future<void> _showDayDialog(DateTime selectedDate) async {
   timeController.text =
       '${now.hour.toString().padLeft(2, '0')}:'
       '${now.minute.toString().padLeft(2, '0')}';
+  
+  String category = 'other';
+// the category of the new task. it starts as other.
+  bool pickedByUser = false;
+// true if the user tapped a chip by hand. after that, the guess does not change it.
 
   await showDialog<void>(
     context: context,
@@ -147,6 +163,7 @@ Future<void> _showDayDialog(DateTime selectedDate) async {
                         return ListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text(task.title),
+                          subtitle: Text(categoryLabels[task.category] ?? 'Other'), // show the category name under the task title.
                           leading: Text(task.time),
                           trailing: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -196,6 +213,12 @@ Future<void> _showDayDialog(DateTime selectedDate) async {
                   
                       TextField(
                         controller: titleController,
+                        onChanged: (text) {
+                          setDialogState(() {
+                            if (!pickedByUser) category = guessCategory(text);
+                            // every time the text changes, guess the category and pick the chip first.
+                          });
+                        },
                         decoration: const InputDecoration(
                           labelText: 'Task name',
                           hintText: 'e.g. Complete homework', // make this randomized
@@ -214,6 +237,31 @@ Future<void> _showDayDialog(DateTime selectedDate) async {
                           border: OutlineInputBorder(),
                         ),
                       ),
+                      
+                      const SizedBox(height: 12),
+
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final c in categories)
+                            ChoiceChip(
+                              label: Text(categoryLabels[c]!, style: const TextStyle(fontSize: 16)),
+                              selected: category == c,
+                              onSelected: (_) => setDialogState(() {
+                                category = c;
+                                pickedByUser = true;
+                                // the user changed it by hand. after this, the guess does not change it.
+                              }),
+                            ),
+                        ],
+                      ),
+                      if (titleController.text.trim().isNotEmpty && category == 'other')
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8),
+                          child: Text('Not sure about this one. Pick a category if you like.'),
+                          // the help text. it shows only when we are not sure.
+                        ),
                       if (editingTaskIndex != null) ...[
                         const SizedBox(height: 12),
 
@@ -297,8 +345,8 @@ Future<void> _showDayDialog(DateTime selectedDate) async {
                         id: const Uuid().v4(),
                         userId: widget.userId,
                         title: title,
-                        taskDateTime: taskDateTime,
-                        // The database uses 'assignment' if taskType is omitted.
+                        taskDateTime: taskDateTime, // The database uses 'assignment' if taskType is omitted.
+                        taskType: category, // save the category in the task_type column.
                       );
 
                       if (!mounted) return;
@@ -308,7 +356,10 @@ Future<void> _showDayDialog(DateTime selectedDate) async {
                         _tasksByDate[key]!.add(TaskStep(title: title, time: time));
                       });
 
-                      setDialogState(() {});
+                      setDialogState(() {
+                        category = 'other';
+                        pickedByUser = false; // set the category back to the start, for the next task.
+                      });
                       titleController.clear();
 
                       final now = DateTime.now();
