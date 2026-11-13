@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:salomon_bottom_bar/salomon_bottom_bar.dart';
 
@@ -26,7 +25,7 @@ class _GoogleBottomBarState extends State<GoogleBottomBar> {
   @override
   Widget build(BuildContext context) {
     final screens = <Widget>[
-      const FocusScreen(),
+      FocusScreen(userId: widget.userId),
       CalendarScreen(userId: widget.userId),
       const ProfilePage1(),
     ];

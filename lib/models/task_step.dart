@@ -9,6 +9,9 @@ class TaskStep {
   final int? id;
 // the ID number of the task. the TaskStore (later the database) gives it when saving. it's empty (null) before that.
 
+  final String? taskId;
+// the ID of the task in the database. it is used to save that the task is done. it's empty (null) for tasks not from the database.
+
   final String time; // HH:mm
 // the time of the task, like 14:30. final means it can't be changed after it's made.
 
@@ -23,6 +26,7 @@ class TaskStep {
 
   const TaskStep({
     this.id,
+    this.taskId,
     required this.time,
     required this.title,
     this.category = 'other',
@@ -38,6 +42,8 @@ class TaskStep {
 // ex. step.copyWith(category: 'body')
     return TaskStep(
       id: id ?? this.id,
+      taskId: taskId,
+// keep the database ID in the new card.
       time: time,
       title: title,
       category: category ?? this.category,

@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 // screen tool box. Without this, you can't use Text, Scaffold, etc.
 
 import '../models/task_step.dart';
-// TaskStep code ../ means go above one folder. (screens → lib → models).
+// TaskStep code ../ means go above one folder. (screens -> lib -> models).
 
 import '../logic/ladders.dart';
 // the "make it easier" ladders file. atLadderEnd is used from here.
@@ -15,11 +15,17 @@ import '../logic/ladders.dart';
 import 'reminder_screen.dart';
 // Reminder button leads to this screen.
 
+import '../database/task_methods.dart';
+// the functions that read and save tasks in the database.
+
 
 class FocusScreen extends StatefulWidget {
 // Make things for FocusScreen. StatefulWidget is the thing changes value in the middle. (ex. time, number of current task)
 
-  const FocusScreen({super.key});
+  final String userId;
+// the logged in user. it is used to load only this user's tasks.
+
+  const FocusScreen({super.key, required this.userId});
 // how to make tools. key is a special ID for Flutter to know which screen is which. super.key = "pass the key to the parent class (StatefulWidget)".
 
   @override
@@ -36,26 +42,13 @@ class _FocusScreenState extends State<FocusScreen> {
 
   // Each upcoming row is 44px tall, so 2 rows are visible at once.
   static const double _rowHeight = 44;
-// the height of each upcoming row is 44px. double is a number that can have a decimal(소수점) point.
+// the height of each upcoming row is 44px. double is a number that can have a decimal point.
 
   static const int _visibleRows = 2;
-// the number of rows visible at once is 2. int is a whole number.(정수) (changing this number will change how many rows are visible)
-// Placeholder data. Replace with SQLite data later.
+// the number of rows visible at once is 2. int is a whole number (changing this number will change how many rows are visible)
 
-  final List<TaskStep> _steps = [
-// tentative list of tasks. List<TaskStep> = "TaskStep cards arranged in a list".
-// Initially const, but will be changed to a mutable list later.
-// When "Make it easier" is pressed, the cards in the list will be replaced with updated versions.
-// The placeholder data will be replaced with real data from SQLite later.
-
-    TaskStep(time: '14:30', title: 'Write my assignment', category: 'study'),
-    TaskStep(time: '15:00', title: 'Research for 10 minutes', category: 'study'),
-    TaskStep(time: '16:00', title: 'Stretch for a few minutes', category: 'body'),
-    TaskStep(time: '17:00', title: 'Reply to one email', category: 'messages'),
-    TaskStep(time: '18:00', title: 'Dinner and rest'),
-    TaskStep(time: '19:30', title: 'Write down one thing for tomorrow', category: 'study'),
-// 6 cards. The numbers are 0~5 and it starts from 0. cards without a category ('Dinner and rest') are automatically assigned to the 'other' category.
-  ];
+  final List<TaskStep> _steps = [];
+// today's tasks. it starts empty, and _loadToday fills it from the database.
 
   final ScrollController _scroll = ScrollController();
 // remote controller for scrolling the upcoming tasks list. The scroll bar and the list must use the same controller to move together.
@@ -74,12 +67,11 @@ class _FocusScreenState extends State<FocusScreen> {
 
   TaskStep? get _current => _index < _steps.length ? _steps[_index] : null;
 // tells which task is the current one.
-// if _index is smaller than 6 → gives the card _steps[_index]. otherwise (all done) → gives null (nothing).
-// ex. if _index=1, it gives the "Research for 10 minutes" card.
+// if _index is smaller than the number of tasks -> gives the card _steps[_index]. otherwise (all done) -> gives null (nothing).
 
   List<TaskStep> get _upcoming => _steps.skip(_index + 1).toList();
 // the upcoming tasks. skip(_index+1) = skip the current one and everything before it, take the rest. toList() = make it a list again.
-// ex. if _index=0, it gives cards [1][2][3][4][5], five cards.
+// ex. if _index=0, it gives every card after the first one.
 
   @override
   void initState() {
@@ -88,6 +80,8 @@ class _FocusScreenState extends State<FocusScreen> {
 // do the parent's start-up work first. (always write this at the very top)
     _tick();
 // read the time once right away. if not, the time is blank for 15 seconds.
+    _loadToday();
+// load today's tasks from the database.
     _clock = Timer.periodic(const Duration(seconds: 15), (_) => _tick());
 // start a timer that runs _tick every 15 seconds. (_) means "the timer gives a value but I won't use it".
   }
@@ -103,14 +97,45 @@ class _FocusScreenState extends State<FocusScreen> {
 // do the parent's clean-up too. (always write this at the very bottom)
   }
 
+  Future<void> _loadToday() async {
+// reads the tasks that are not done yet, and keeps only today's tasks.
+    final rows = await TaskMethods.getTasksForUser(widget.userId, isCompleted: false);
+// all tasks of this user that are not done. they come in time order.
+    final now = DateTime.now();
+    final today = <TaskStep>[];
+    for (final row in rows) {
+      final dt = DateTime.parse(row['task_datetime'] as String);
+// the date and time of the task.
+      if (dt.year != now.year || dt.month != now.month || dt.day != now.day) continue;
+// skip the task if it is not today.
+      final rawType = row['task_type'] as String? ?? 'other';
+      today.add(TaskStep(
+        taskId: row['id'] as String,
+        time: '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}',
+        title: row['title'] as String,
+        category: categories.contains(rawType) ? rawType : 'other',
+// old tasks have assignment. it is not in our list, so use other.
+      ));
+    }
+    if (!mounted) return;
+// if the screen closed while waiting, do nothing.
+    setState(() {
+      _steps
+        ..clear()
+        ..addAll(today);
+      _index = 0;
+    });
+// put today's tasks in the list and start from the first one.
+  }
+
   void _tick() {
 // function that says "read the current time and show it on the screen".
     final d = DateTime.now();
 // get the current date + time and call it d.
     final h = d.hour.toString().padLeft(2, '0');
-// turn the hour into text, and add a 0 at the front so it has two digits. 9 → "09", 14 → "14".
+// turn the hour into text, and add a 0 at the front so it has two digits. 9 -> "09", 14 -> "14".
     final m = d.minute.toString().padLeft(2, '0');
-// same for the minute. 5 → "05".
+// same for the minute. 5 -> "05".
     setState(() => _now = '$h:$m');
 // change _now to text like "14:05", and tell Flutter "draw the screen again!" (setState).
 // '$h:$m' is a way to put variable values inside text.
@@ -126,7 +151,7 @@ class _FocusScreenState extends State<FocusScreen> {
     if (current.level > 0) {
 // if the task is on an easier step (level 1, 2, 3)
       setState(() => _steps[_index] = current.copyWith(level: current.level - 1));
-// go back up one level. ex. 3 → 2 → 1 → 0. The card is replaced with a new one.
+// go back up one level. ex. 3 -> 2 -> 1 -> 0. The card is replaced with a new one.
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Nice. Ready for the next step?'),
@@ -136,6 +161,10 @@ class _FocusScreenState extends State<FocusScreen> {
 // show a small message at the bottom for 2 seconds.
     } else {
 // if it's level 0 (the original task)
+      if (current.taskId != null) {
+        TaskMethods.setTaskCompleted(id: current.taskId!, isCompleted: true);
+// save in the database that this task is done.
+      }
       setState(() => _index++);
 // the task is really done. move the finger one step forward and draw the screen again.
     }
@@ -174,7 +203,7 @@ class _FocusScreenState extends State<FocusScreen> {
 
     setState(() {
       _steps[_index] = current.copyWith(level: current.level + 1);
-// replace the card in the current spot with "a new card whose level is 1 higher". ex. level 0 → 1.
+// replace the card in the current spot with "a new card whose level is 1 higher". ex. level 0 -> 1.
     });
 
     if (!_easierHintShown) {
@@ -250,8 +279,8 @@ class _FocusScreenState extends State<FocusScreen> {
         const SizedBox(height: 10),
         LinearProgressIndicator(
 // a long horizontal progress bar.
-          value: _index / _steps.length,
-// how full it is (0~1). ex. _index=2 → 2/6 = 0.33 → 33% full.
+          value: _steps.isEmpty ? 0 : _index / _steps.length,
+// how full it is (0~1). ex. _index=2 of 6 -> 2/6 = 0.33 -> 33% full. if there are no tasks, it is 0, so we never divide by 0.
           minHeight: 6,
 // thickness 6px.
           borderRadius: BorderRadius.circular(3),
@@ -351,7 +380,7 @@ class _FocusScreenState extends State<FocusScreen> {
   // Shows only the next 2 steps; scroll to see more. Centered text.
   Widget _buildUpcoming() {
     final items = _upcoming;
-// put the upcoming tasks into items. ex. if _index=0, 5 cards.
+// put the upcoming tasks into items.
     if (items.isEmpty) return const SizedBox.shrink();
 // if there are none, give back "an empty part with size 0" and finish. (when it's the last task)
 
@@ -429,7 +458,7 @@ class _FocusScreenState extends State<FocusScreen> {
   Widget _buildActions(TaskStep? current) {
 // makes the 3 buttons. It gets the current task card (current) and finds out whether there is a task / whether it's the end of the ladder.
     final enabled = current != null;
-// if there is a task, true → the buttons can be pressed. if not, false → the buttons look faint.
+// if there is a task, true -> the buttons can be pressed. if not, false -> the buttons look faint.
     final atEnd = current != null && atLadderEnd(current.category, current.level);
 // true if there is a task and it came down to the end of the ladder. (&& means "both must be true")
     return Column(
@@ -441,7 +470,7 @@ class _FocusScreenState extends State<FocusScreen> {
           child: ElevatedButton(
 // a button that can be pressed.
             onPressed: enabled ? _complete : null,
-// the function to run when pressed. if enabled, _complete. if not, null → with null, the button automatically looks faint and can't be pressed.
+// the function to run when pressed. if enabled, _complete. if not, null -> with null, the button automatically looks faint and can't be pressed.
             style: ElevatedButton.styleFrom(
 // button look settings.
               backgroundColor: const Color(0xFFFDFBF7),
