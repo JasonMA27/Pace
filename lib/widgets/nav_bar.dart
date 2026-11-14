@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:salomon_bottom_bar/salomon_bottom_bar.dart';
 
-import '../pace_auth.dart';
 import '../screens/calendar_screen.dart';
 import '../screens/focus_screen.dart';
 import '../screens/profile_page.dart';
-import '../screens/welcome_screen.dart';
 
 class GoogleBottomBar extends StatefulWidget {
   final String userId;
@@ -27,7 +25,7 @@ class _GoogleBottomBarState extends State<GoogleBottomBar> {
     final screens = <Widget>[
       FocusScreen(userId: widget.userId),
       CalendarScreen(userId: widget.userId),
-      const ProfilePage1(),
+      ProfilePage1(userId: widget.userId),
     ];
 
     return Scaffold(

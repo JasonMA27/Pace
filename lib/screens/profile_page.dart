@@ -1,16 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:pace/data/app_theme.dart';
 
+import '../data/user_preferences_repository.dart';
+
 class ProfileSettings extends StatefulWidget {
-  const ProfileSettings({super.key});
+  const ProfileSettings({
+    super.key,
+    required this.userId,
+    this.preferencesRepository,
+  });
+
+  final String userId;
+  final UserPreferencesRepository? preferencesRepository;
 
   @override
   State<ProfileSettings> createState() => _ProfileSettingsState();
 }
 
 class _ProfileSettingsState extends State<ProfileSettings> {
-  Color selectedColor = const Color(0xFF8A9A86);
-  String selectedTheme = 'Sage Green';
+  late final UserPreferencesRepository _preferencesRepository;
+
+  Color selectedColor = AppTheme.selectedColor.value;
+  String selectedTheme = AppTheme.selectedTheme;
   String _profileName = '';
   String _userEmail = '';
 
@@ -21,6 +32,35 @@ class _ProfileSettingsState extends State<ProfileSettings> {
     'Rose Pink': const Color(0xFFD77E9C),
     'Sunset Orange': const Color(0xFFDF8A45),
   };
+
+  @override
+  void initState() {
+    super.initState();
+    _preferencesRepository =
+        widget.preferencesRepository ??
+        const ClerkUserPreferencesRepository();
+    _loadPreferences();
+  }
+
+  Future<void> _loadPreferences() async {
+    try {
+      final preferences = await _preferencesRepository.load(
+        userId: widget.userId,
+      );
+
+      if (!mounted) return;
+
+      AppTheme.applyPreference(preferences.theme);
+      setState(() {
+        _profileName = preferences.displayName;
+        _userEmail = preferences.email;
+        selectedTheme = AppTheme.selectedTheme;
+        selectedColor = AppTheme.selectedColor.value;
+      });
+    } catch (error) {
+      debugPrint('Could not load profile preferences: $error');
+    }
+  }
 
   void _chooseTheme() {
     showDialog(
@@ -37,15 +77,39 @@ class _ProfileSettingsState extends State<ProfileSettings> {
                 trailing: AppTheme.selectedTheme == entry.key
                   ? const Icon(Icons.check)
                   : null,
-                onTap: () {
+                onTap: () async {
+                  final previousPreference = AppTheme.selectedPreference;
+                  final preference = AppTheme.preferenceForName(entry.key);
+
                   setState(() {
                     selectedTheme = entry.key;
                     selectedColor = entry.value;
                   });
 
-                  AppTheme.selectedColor.value = entry.value;
+                  AppTheme.applyPreference(preference);
 
                   Navigator.pop(dialogContext);
+
+                  try {
+                    await _preferencesRepository.saveTheme(
+                      userId: widget.userId,
+                      theme: preference,
+                    );
+                  } catch (error) {
+                    if (AppTheme.selectedPreference == preference) {
+                      AppTheme.applyPreference(previousPreference);
+                    }
+
+                    if (!mounted) return;
+
+                    setState(() {
+                      selectedTheme = AppTheme.selectedTheme;
+                      selectedColor = AppTheme.selectedColor.value;
+                    });
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Could not save theme: $error')),
+                    );
+                  }
                 },
               );
             }).toList(),
@@ -109,20 +173,43 @@ class _ProfileSettingsState extends State<ProfileSettings> {
           ),
 
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
+              final displayName = nameController.text.trim();
+              if (displayName.isEmpty) return;
+
+              final previousName = _profileName;
               setState(() {
-                _profileName = nameController.text;
-                _userEmail = emailController.text;
+                _profileName = displayName;
               });
 
               Navigator.pop(dialogContext);
+
+              try {
+                await _preferencesRepository.saveDisplayName(
+                  userId: widget.userId,
+                  displayName: displayName,
+                );
+              } catch (error) {
+                if (!mounted) return;
+
+                setState(() {
+                  _profileName = previousName;
+                });
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Could not save display name: $error'),
+                  ),
+                );
+              }
             },
             child: const Text('Save'),
           ),
         ],
       );
     },
-  ).then((_) {
+  ).then((_) async {
+    // Let the closing dialog animation release both text fields first.
+    await Future<void>.delayed(const Duration(milliseconds: 300));
     nameController.dispose();
     emailController.dispose();
   });
@@ -336,5 +423,9 @@ class _ProfileSettingsState extends State<ProfileSettings> {
 }
 
 class ProfilePage1 extends ProfileSettings {
-  const ProfilePage1({super.key});
+  const ProfilePage1({
+    super.key,
+    required super.userId,
+    super.preferencesRepository,
+  });
 }

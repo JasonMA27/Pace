@@ -25,6 +25,31 @@
     );
   }
 
+  function requireCurrentUser(clerk, expectedUserId) {
+    const user = clerk.user;
+
+    if (!user || user.id !== expectedUserId) {
+      throw new Error("The active Clerk user changed. Please sign in again.");
+    }
+
+    return user;
+  }
+
+  function paceMetadata(user) {
+    const pace = user.unsafeMetadata?.pace;
+    return pace && typeof pace === "object" ? pace : {};
+  }
+
+  function displayNameFor(user) {
+    const displayName = paceMetadata(user).profile?.displayName;
+
+    if (typeof displayName === "string" && displayName.trim()) {
+      return displayName.trim();
+    }
+
+    return user.firstName || user.fullName || "Pace User";
+  }
+
   async function ensureSignedIn(clerk, result) {
     if (result.status !== "complete") {
       throw new Error(
@@ -66,7 +91,57 @@
     async currentName() {
       const clerk = await ready();
 
-      return clerk.user?.firstName || clerk.user?.fullName || "Pace User";
+      return clerk.user ? displayNameFor(clerk.user) : "Pace User";
+    },
+
+    async currentPaceSettings(expectedUserId) {
+      const clerk = await ready();
+      const user = requireCurrentUser(clerk, expectedUserId);
+      const pace = paceMetadata(user);
+
+      return JSON.stringify({
+        userId: user.id,
+        displayName: displayNameFor(user),
+        email: user.primaryEmailAddress?.emailAddress || "",
+        themeKey: pace.preferences?.themeKey ?? null,
+      });
+    },
+
+    async updateDisplayName(expectedUserId, displayName) {
+      const clerk = await ready();
+      const user = requireCurrentUser(clerk, expectedUserId);
+      const normalizedName = displayName.trim();
+
+      if (!normalizedName) {
+        throw new Error("Display name cannot be empty.");
+      }
+
+      await user.updateMetadata({
+        unsafeMetadata: {
+          pace: {
+            schemaVersion: 1,
+            profile: {
+              displayName: normalizedName,
+            },
+          },
+        },
+      });
+    },
+
+    async updateThemeKey(expectedUserId, themeKey) {
+      const clerk = await ready();
+      const user = requireCurrentUser(clerk, expectedUserId);
+
+      await user.updateMetadata({
+        unsafeMetadata: {
+          pace: {
+            schemaVersion: 1,
+            preferences: {
+              themeKey: themeKey,
+            },
+          },
+        },
+      });
     },
 
     async login(email, password) {
