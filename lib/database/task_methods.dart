@@ -1,13 +1,10 @@
 
-import 'database_tables.dart';
+import '../backend/powersync_database.dart';
 
-/// CRUD helpers for the `tasks` table.
-///
-/// Store [taskDateTime] as an ISO-8601 string (for example,
-/// `2026-10-28T15:30:00.000`). IDs are supplied by the caller.
 class TaskMethods {
   TaskMethods._();
 
+  // Add a new task
   static Future<int> insertTask({
     required String id,
     required String userId,
@@ -17,49 +14,86 @@ class TaskMethods {
     bool isCompleted = false,
     String syncStatus = 'pending',
   }) async {
-    final db = await DatabaseHelper.instance.database;
-    return db.insert('tasks', {
-      'id': id,
-      'user_id': userId,
-      'title': title,
-      'task_datetime': taskDateTime.toIso8601String(),
-      'task_type': taskType,
-      'is_completed': isCompleted ? 1 : 0,
-      'sync_status': syncStatus,
-    });
+    final db = await PacePowerSyncDatabase.initialize();
+
+    await db.execute(
+      '''
+      INSERT INTO tasks (
+        id,
+        user_id,
+        title,
+        task_datetime,
+        task_type,
+        is_completed
+      )
+      VALUES (?, ?, ?, ?, ?, ?)
+      ''',
+      [
+        id,
+        userId,
+        title,
+        taskDateTime.toIso8601String(),
+        taskType,
+        isCompleted ? 1 : 0,
+      ],
+    );
+
+    return 1;
   }
 
+  // Get all tasks belonging to a user
   static Future<List<Map<String, Object?>>> getTasksForUser(
     String userId, {
     bool? isCompleted,
   }) async {
-    final db = await DatabaseHelper.instance.database;
-    final whereParts = <String>['user_id = ?'];
-    final whereArgs = <Object?>[userId];
+    final db = await PacePowerSyncDatabase.initialize();
+
+    String sql = '''
+      SELECT *
+      FROM tasks
+      WHERE user_id = ?
+    ''';
+
+    final parameters = <Object?>[userId];
+
     if (isCompleted != null) {
-      whereParts.add('is_completed = ?');
-      whereArgs.add(isCompleted ? 1 : 0);
+      sql += ' AND is_completed = ?';
+      parameters.add(isCompleted ? 1 : 0);
     }
 
-    return db.query(
-      'tasks',
-      where: whereParts.join(' AND '),
-      whereArgs: whereArgs,
-      orderBy: 'task_datetime ASC',
-    );
+    sql += ' ORDER BY task_datetime ASC';
+
+    final rows = await db.getAll(sql, parameters);
+
+    return rows
+        .map((row) => Map<String, Object?>.from(row))
+        .toList();
   }
 
-  static Future<Map<String, Object?>?> getTaskById(String id) async {
-    final db = await DatabaseHelper.instance.database;
-    final rows = await db.query(
-      'tasks',
-      where: 'id = ?',
-      whereArgs: [id],
-      limit: 1,
+  // Get a single task
+  static Future<Map<String, Object?>?> getTaskById(
+    String id,
+  ) async {
+    final db = await PacePowerSyncDatabase.initialize();
+
+    final rows = await db.getAll(
+      '''
+      SELECT *
+      FROM tasks
+      WHERE id = ?
+      LIMIT 1
+      ''',
+      [id],
     );
-    return rows.isEmpty ? null : rows.first;
+
+    if (rows.isEmpty) {
+      return null;
+    }
+
+    return Map<String, Object?>.from(rows.first);
   }
 
+  // Update an existing task
   static Future<int> updateTask({
     required String id,
     required String title,
@@ -68,37 +102,63 @@ class TaskMethods {
     required bool isCompleted,
     required String syncStatus,
   }) async {
-    final db = await DatabaseHelper.instance.database;
-    return db.update(
-      'tasks',
-      {
-        'title': title,
-        'task_datetime': taskDateTime.toIso8601String(),
-        'task_type': taskType,
-        'is_completed': isCompleted ? 1 : 0,
-        'sync_status': syncStatus,
-      },
-      where: 'id = ?',
-      whereArgs: [id],
+    final db = await PacePowerSyncDatabase.initialize();
+
+    await db.execute(
+      '''
+      UPDATE tasks
+      SET title = ?,
+          task_datetime = ?,
+          task_type = ?,
+          is_completed = ?
+      WHERE id = ?
+      ''',
+      [
+        title,
+        taskDateTime.toIso8601String(),
+        taskType,
+        isCompleted ? 1 : 0,
+        id,
+      ],
     );
+
+    return 1;
   }
 
+  // Mark a task as completed or incomplete
   static Future<int> setTaskCompleted({
     required String id,
     required bool isCompleted,
   }) async {
-    final db = await DatabaseHelper.instance.database;
-    return db.update(
-      'tasks',
-      {'is_completed': isCompleted ? 1 : 0},
-      where: 'id = ?',
-      whereArgs: [id],
+    final db = await PacePowerSyncDatabase.initialize();
+
+    await db.execute(
+      '''
+      UPDATE tasks
+      SET is_completed = ?
+      WHERE id = ?
+      ''',
+      [
+        isCompleted ? 1 : 0,
+        id,
+      ],
     );
+
+    return 1;
   }
 
-  /// Deleting a task also deletes its subtasks through ON DELETE CASCADE.
+  // Delete a task
   static Future<int> deleteTask(String id) async {
-    final db = await DatabaseHelper.instance.database;
-    return db.delete('tasks', where: 'id = ?', whereArgs: [id]);
+    final db = await PacePowerSyncDatabase.initialize();
+
+    await db.execute(
+      '''
+      DELETE FROM tasks
+      WHERE id = ?
+      ''',
+      [id],
+    );
+
+    return 1;
   }
 }

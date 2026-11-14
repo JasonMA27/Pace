@@ -67,6 +67,7 @@ void main() {
         home: ProfileSettings(
           key: const ValueKey('user_a'),
           userId: 'user_a',
+          onLogout: () {},
           preferencesRepository: repository,
         ),
       ),
@@ -109,6 +110,7 @@ void main() {
         home: ProfileSettings(
           key: const ValueKey('user_b'),
           userId: 'user_b',
+          onLogout: () {},
           preferencesRepository: repository,
         ),
       ),

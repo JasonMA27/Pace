@@ -7,6 +7,10 @@ class ClerkBridge {
     throw _unsupported();
   }
 
+  static Future<String?> restoreUserId() async {
+    throw _unsupported();
+  }
+
   static Future<String> currentEmail() async {
     throw _unsupported();
   }
@@ -34,7 +38,15 @@ class ClerkBridge {
     throw _unsupported();
   }
 
-  static Future<String> login(String email, String password) async {
+  static Future<String?> getPowerSyncToken() async {
+    throw _unsupported();
+  }
+
+  static Future<String> login(
+    String email,
+    String password,
+    bool remember,
+  ) async {
     throw _unsupported();
   }
 
@@ -47,6 +59,17 @@ class ClerkBridge {
   }
 
   static Future<String> verifyEmail(String code) async {
+    throw _unsupported();
+  }
+
+  static Future<void> requestPasswordReset(String email) async {
+    throw _unsupported();
+  }
+
+  static Future<void> confirmPasswordReset(
+    String code,
+    String newPassword,
+  ) async {
     throw _unsupported();
   }
 

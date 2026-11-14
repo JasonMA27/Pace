@@ -7,10 +7,12 @@ import '../screens/profile_page.dart';
 
 class GoogleBottomBar extends StatefulWidget {
   final String userId;
+  final VoidCallback onLogout;
 
   const GoogleBottomBar({
     super.key,
     required this.userId,
+    required this.onLogout,
   });
 
   @override
@@ -25,7 +27,10 @@ class _GoogleBottomBarState extends State<GoogleBottomBar> {
     final screens = <Widget>[
       FocusScreen(userId: widget.userId),
       CalendarScreen(userId: widget.userId),
-      ProfilePage1(userId: widget.userId),
+      ProfilePage1(
+        userId: widget.userId,
+        onLogout: widget.onLogout,
+      ),
     ];
 
     return Scaffold(
