@@ -5,17 +5,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pace/main.dart';
 
 void main() {
-  testWidgets('Pace app loads successfully', (WidgetTester tester) async {
-    // Build the main Pace application with a test user ID.
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: MainApp(userId: 'test_user_123'),
-      ),
-    );
+  testWidgets(
+    'Pace app loads successfully',
+    (WidgetTester tester) async {
+      // Build the Pace application with a test user ID.
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MainApp(
+            userId: 'test_user_123',
 
-    // Verify that the main navigation bar appears.
-    expect(find.text('Focus'), findsOneWidget);
-    expect(find.text('Calendar'), findsOneWidget);
-    expect(find.text('Profile'), findsOneWidget);
-  });
+            // Dummy logout callback for testing.
+            onLogout: () {},
+          ),
+        ),
+      );
+
+      // Allow the widget tree to build.
+      await tester.pump();
+
+      // Verify that the main navigation labels appear.
+      expect(find.text('Focus'), findsOneWidget);
+      expect(find.text('Calendar'), findsOneWidget);
+      expect(find.text('Profile'), findsOneWidget);
+    },
+  );
 }
