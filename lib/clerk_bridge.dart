@@ -1,7 +1,11 @@
+
 import 'dart:js_interop';
 
 @JS('paceClerk.currentUserId')
 external JSPromise<JSString?> _currentUserId();
+
+@JS('paceClerk.restoreUserId')
+external JSPromise<JSString?> _restoreUserId();
 
 @JS('paceClerk.currentEmail')
 external JSPromise<JSString> _currentEmail();
@@ -12,8 +16,15 @@ external JSPromise<JSString> _currentName();
 @JS('paceClerk.getToken')
 external JSPromise<JSString?> _getToken();
 
+@JS('paceClerk.getPowerSyncToken')
+external JSPromise<JSString?> _getPowerSyncToken();
+
 @JS('paceClerk.login')
-external JSPromise<JSString> _login(JSString email, JSString password);
+external JSPromise<JSString> _login(
+  JSString email,
+  JSString password,
+  JSBoolean remember,
+);
 
 @JS('paceClerk.register')
 external JSPromise<JSString> _register(
@@ -25,12 +36,28 @@ external JSPromise<JSString> _register(
 @JS('paceClerk.verifyEmail')
 external JSPromise<JSString> _verifyEmail(JSString code);
 
+@JS('paceClerk.requestPasswordReset')
+external JSPromise<JSString> _requestPasswordReset(
+  JSString email,
+);
+
+@JS('paceClerk.confirmPasswordReset')
+external JSPromise<JSString> _confirmPasswordReset(
+  JSString code,
+  JSString newPassword,
+);
+
 @JS('paceClerk.logout')
 external JSPromise<JSAny?> _logout();
 
 class ClerkBridge {
   static Future<String?> currentUserId() async {
     final value = await _currentUserId().toDart;
+    return value?.toDart;
+  }
+
+  static Future<String?> restoreUserId() async {
+    final value = await _restoreUserId().toDart;
     return value?.toDart;
   }
 
@@ -47,8 +74,21 @@ class ClerkBridge {
     return value?.toDart;
   }
 
-  static Future<String> login(String email, String password) async {
-    return (await _login(email.toJS, password.toJS).toDart).toDart;
+  static Future<String?> getPowerSyncToken() async {
+  final value = await _getPowerSyncToken().toDart;
+  return value?.toDart;
+  }
+
+  static Future<String> login(
+    String email,
+    String password,
+    bool remember,
+  ) async {
+    return (await _login(
+      email.toJS,
+      password.toJS,
+      remember.toJS,
+    ).toDart).toDart;
   }
 
   static Future<void> register(
@@ -56,11 +96,31 @@ class ClerkBridge {
     String email,
     String password,
   ) async {
-    await _register(name.toJS, email.toJS, password.toJS).toDart;
+    await _register(
+      name.toJS,
+      email.toJS,
+      password.toJS,
+    ).toDart;
   }
 
   static Future<String> verifyEmail(String code) async {
     return (await _verifyEmail(code.toJS).toDart).toDart;
+  }
+
+  static Future<void> requestPasswordReset(
+    String email,
+  ) async {
+    await _requestPasswordReset(email.toJS).toDart;
+  }
+
+  static Future<void> confirmPasswordReset(
+    String code,
+    String newPassword,
+  ) async {
+    await _confirmPasswordReset(
+      code.toJS,
+      newPassword.toJS,
+    ).toDart;
   }
 
   static Future<void> logout() async {

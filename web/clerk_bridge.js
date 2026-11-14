@@ -1,6 +1,12 @@
+
 (function () {
   let readyPromise;
 
+  // Remember me storage keys
+  const REMEMBER_KEY = "pace_remember_me";
+  const SESSION_KEY = "pace_session_login";
+
+  // Initialize Clerk
   async function ready() {
     if (!readyPromise) {
       readyPromise = (async () => {
@@ -10,12 +16,16 @@
 
         await window.Clerk.load();
         return window.Clerk;
-      })();
+      })().catch((error) => {
+        readyPromise = undefined;
+        throw error;
+      });
     }
 
     return readyPromise;
   }
 
+  // Convert Clerk errors into readable messages
   function errorMessage(error) {
     return (
       error?.errors?.[0]?.longMessage ||
@@ -25,10 +35,36 @@
     );
   }
 
+  // Save Remember me preference
+  function saveRememberPreference(remember) {
+    if (remember) {
+      localStorage.setItem(REMEMBER_KEY, "true");
+    } else {
+      localStorage.removeItem(REMEMBER_KEY);
+    }
+
+    sessionStorage.setItem(SESSION_KEY, "true");
+  }
+
+  // Remove Remember me preference
+  function clearRememberPreference() {
+    localStorage.removeItem(REMEMBER_KEY);
+    sessionStorage.removeItem(SESSION_KEY);
+  }
+
+  // Determine whether Pace should restore the login
+  function shouldRestoreSession() {
+    return (
+      localStorage.getItem(REMEMBER_KEY) === "true" ||
+      sessionStorage.getItem(SESSION_KEY) === "true"
+    );
+  }
+
+  // Complete Clerk authentication
   async function ensureSignedIn(clerk, result) {
     if (result.status !== "complete") {
       throw new Error(
-        "Additional authentication is required: " + result.status,
+        "Additional authentication is required: " + result.status
       );
     }
 
@@ -37,7 +73,9 @@
     });
 
     const userId =
-      clerk.user?.id || clerk.session?.user?.id || result.createdUserId;
+      clerk.user?.id ||
+      clerk.session?.user?.id ||
+      result.createdUserId;
 
     if (!userId) {
       throw new Error("Could not retrieve Clerk user ID.");
@@ -47,29 +85,65 @@
   }
 
   window.paceClerk = {
+
+    // Get currently authenticated user
     async currentUserId() {
       const clerk = await ready();
+
       return clerk.user?.id || null;
     },
 
+    // Restore the user only when Remember me or
+    // the current browser session allows it
+    async restoreUserId() {
+      if (!shouldRestoreSession()) {
+        return null;
+      }
+
+      const clerk = await ready();
+
+      return clerk.user?.id || null;
+    },
+
+    // Get Clerk authentication token
     async getToken() {
       const clerk = await ready();
+
       return (await clerk.session?.getToken()) ?? null;
     },
 
+    async getPowerSyncToken() {
+  const clerk = await ready();
+
+  if (!clerk.session) {
+    return null;
+  }
+
+  return (await clerk.session.getToken({
+    template: "powersync",
+  })) ?? null;
+},
+
+    // Get authenticated user's email
     async currentEmail() {
       const clerk = await ready();
 
       return clerk.user?.primaryEmailAddress?.emailAddress || "";
     },
 
+    // Get authenticated user's name
     async currentName() {
       const clerk = await ready();
 
-      return clerk.user?.firstName || clerk.user?.fullName || "Pace User";
+      return (
+        clerk.user?.firstName ||
+        clerk.user?.fullName ||
+        "Pace User"
+      );
     },
 
-    async login(email, password) {
+    // Login with email and password
+    async login(email, password, remember) {
       const clerk = await ready();
 
       try {
@@ -82,12 +156,17 @@
           password: password,
         });
 
-        return await ensureSignedIn(clerk, result);
+        const userId = await ensureSignedIn(clerk, result);
+
+        saveRememberPreference(remember === true);
+
+        return userId;
       } catch (error) {
         throw new Error(errorMessage(error));
       }
     },
 
+    // Register a new account
     async register(name, email, password) {
       const clerk = await ready();
 
@@ -112,6 +191,7 @@
       }
     },
 
+    // Verify email during registration
     async verifyEmail(code) {
       const clerk = await ready();
 
@@ -125,15 +205,84 @@
             code: code,
           });
 
-        return await ensureSignedIn(clerk, result);
+        const userId = await ensureSignedIn(clerk, result);
+
+        // Keep registration session active in this tab
+        saveRememberPreference(false);
+
+        return userId;
       } catch (error) {
         throw new Error(errorMessage(error));
       }
     },
 
+    // STEP 1: Request password reset email
+    async requestPasswordReset(email) {
+      const clerk = await ready();
+
+      try {
+        if (!clerk.client?.signIn) {
+          throw new Error("Clerk sign-in is unavailable.");
+        }
+
+        await clerk.client.signIn.create({
+          strategy: "reset_password_email_code",
+          identifier: email,
+        });
+
+        return "code_sent";
+      } catch (error) {
+        throw new Error(errorMessage(error));
+      }
+    },
+
+    // STEP 2: Verify code and set new password
+    async confirmPasswordReset(code, newPassword) {
+      const clerk = await ready();
+
+      try {
+        if (!clerk.client?.signIn) {
+          throw new Error("Clerk sign-in is unavailable.");
+        }
+
+        const result =
+          await clerk.client.signIn.attemptFirstFactor({
+            strategy: "reset_password_email_code",
+            code: code,
+            password: newPassword,
+          });
+
+        if (result.status === "complete") {
+          await ensureSignedIn(clerk, result);
+
+          // Keep the recovery session temporary
+          saveRememberPreference(false);
+
+          return "complete";
+        }
+
+        if (result.status === "needs_second_factor") {
+          throw new Error(
+            "Additional verification is required. " +
+            "Please complete recovery through Clerk."
+          );
+        }
+
+        throw new Error(
+          "Password reset is not complete: " + result.status
+        );
+      } catch (error) {
+        throw new Error(errorMessage(error));
+      }
+    },
+
+    // Log out
     async logout() {
       const clerk = await ready();
+
       await clerk.signOut();
+
+      clearRememberPreference();
     },
   };
 })();
