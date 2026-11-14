@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'backend/powersync_database.dart';
 import 'backend/supabase_config.dart';
 import 'clerk_bridge.dart';
+import 'data/app_theme.dart';
+import 'data/user_preferences_repository.dart';
 import 'database/user_methods.dart';
 
 abstract class PaceAuth {
@@ -29,6 +31,13 @@ class UserSession {
 }
 
 class ClerkPaceAuth implements PaceAuth {
+  ClerkPaceAuth({
+    UserPreferencesRepository? preferencesRepository,
+  }) : _preferencesRepository =
+           preferencesRepository ??
+           const ClerkUserPreferencesRepository();
+
+  final UserPreferencesRepository _preferencesRepository;
 
   // Synchronize Clerk user with local SQLite and Supabase
   Future<void> syncLocalUser({String? userId}) async {
@@ -38,8 +47,24 @@ class ClerkPaceAuth implements PaceAuth {
       throw Exception('No authenticated user.');
     }
 
-    final email = await ClerkBridge.currentEmail();
-    final name = await ClerkBridge.currentName();
+    late String email;
+    late String name;
+
+    try {
+      final preferences = await _preferencesRepository.load(
+        userId: id,
+      );
+      email = preferences.email;
+      name = preferences.displayName;
+      AppTheme.applyPreference(preferences.theme);
+    } catch (error) {
+      // Preference failures must not prevent authentication.
+      // Reset first so another user's theme cannot leak.
+      debugPrint('Could not restore Clerk preferences: $error');
+      AppTheme.reset();
+      email = await ClerkBridge.currentEmail();
+      name = await ClerkBridge.currentName();
+    }
 
     debugPrint('Syncing Clerk user: $id');
 
@@ -138,6 +163,7 @@ class ClerkPaceAuth implements PaceAuth {
 
     if (id == null || id.isEmpty) {
       UserSession.currentUserId = null;
+      AppTheme.reset();
       return null;
     }
 
@@ -154,9 +180,12 @@ class ClerkPaceAuth implements PaceAuth {
 
   // Logout
   Future<void> logout() async {
-    await ClerkBridge.logout();
-
-    UserSession.currentUserId = null;
+    try {
+      await ClerkBridge.logout();
+    } finally {
+      UserSession.currentUserId = null;
+      AppTheme.reset();
+    }
 
     debugPrint('User logged out');
   }
