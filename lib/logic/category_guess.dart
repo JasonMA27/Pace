@@ -4,10 +4,15 @@
 const Map<String, List<String>> keywords = {
 // for each category, a list of words. if the text has one of these words, it is probably that category.
 // the same meaning in a different shape (work out, workout, working out) must all be written. the computer does not know meaning.
-  'body': ['gym', 'workout', 'work out', 'working out', 'worked out', 'exercise', 'run', 'jog', 'yoga', 'lift', 'stretch', 'swim', 'cardio'],
-  'messages': ['email', 'reply', 'message', 'call', 'respond', 'dm'],
-  'chores': ['clean', 'laundry', 'dishes', 'trash', 'vacuum', 'tidy', 'groceries', 'errand'],
-  'study': ['study', 'homework', 'assignment', 'essay', 'paper', 'exam', 'project', 'lecture', 'report'],
+  'study': ['study', 'homework', 'assignment', 'essay', 'paper', 'exam', 'quiz', 'lecture', 'class', 'reading', 'notes', 'lab'],
+  'work': ['meeting', 'report', 'presentation', 'slides', 'project', 'shift', 'interview', 'resume', 'application', 'deadline'],
+  'chores': ['clean', 'laundry', 'dishes', 'trash', 'vacuum', 'tidy', 'organize', 'wash', 'mop', 'sweep'],
+  'errands': ['errand', 'groceries', 'grocery', 'shopping', 'shop', 'pharmacy', 'bank', 'post office', 'mail', 'pick up', 'return'],
+  'cooking': ['cook', 'bake', 'meal prep', 'recipe', 'make lunch', 'make dinner', 'make breakfast'],
+  'body': ['gym', 'workout', 'work out', 'working out', 'worked out', 'exercise', 'run', 'jog', 'yoga', 'lift', 'stretch', 'swim', 'cardio', 'walk', 'hike', 'bike'],
+  'selfcare': ['shower', 'bath', 'nap', 'sleep', 'rest', 'meditate', 'skincare', 'haircut', 'journal', 'relax'],
+  'messages': ['email', 'reply', 'message', 'call', 'respond', 'dm', 'text'],
+  'creative': ['piano', 'guitar', 'sing', 'choir', 'draw', 'paint', 'sketch', 'music', 'practice', 'photo', 'craft'],
 };
 
 String guessCategory(String text) {
@@ -46,6 +51,6 @@ String guessCategory(String text) {
   }
   return tie ? 'other' : best;
 // if there is a tie (not sure), give other. if not, give the best category. other is safer than a wrong category.
-// ex. run errands -> body 1 point, chores 1 point -> tie -> other
+// ex. run errands -> body 1 point, errands 1 point -> tie -> other
 }
 // end

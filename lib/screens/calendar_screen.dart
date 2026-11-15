@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 import '../backend/powersync_database.dart';
@@ -30,6 +29,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
   );
 
   final Map<String, List<TaskStep>> _tasksByDate = {};
+
+  final Set<String> _doneIds = {};
+// the IDs of tasks that are already done. the today preview does not show them.
 
   @override
   void initState() {
@@ -66,6 +68,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       );
 
       final loadedTasks = <String, List<TaskStep>>{};
+      final doneIds = <String>{};
 
       for (final row in rows) {
         final dateTime = DateTime.parse(
@@ -83,6 +86,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
         final category =
             categories.contains(rawType) ? rawType : 'other';
+
+        if ((row['is_completed'] as int? ?? 0) == 1) {
+          doneIds.add(row['id'] as String);
+        }
+// remember the done tasks. 1 means done in the database.
 
         loadedTasks.putIfAbsent(key, () => []);
 
@@ -104,6 +112,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
         _tasksByDate
           ..clear()
           ..addAll(loadedTasks);
+        _doneIds
+          ..clear()
+          ..addAll(doneIds);
       });
     } catch (error) {
       if (!mounted) return;
@@ -114,6 +125,90 @@ class _CalendarScreenState extends State<CalendarScreen> {
         ),
       );
     }
+  }
+
+  String _hourStartText() {
+// the start of this hour as text. ex. at 20:30 it gives 20:00.
+    final now = DateTime.now();
+    return '${now.hour.toString().padLeft(2, '0')}:00';
+  }
+
+  bool _isMissed(DateTime day, TaskStep t) {
+// true if the task is already late: a past day, or today before this hour.
+    final today = _dateOnly(DateTime.now());
+    final d = _dateOnly(day);
+    if (d.isBefore(today)) return true;
+    if (d == today) return t.time.compareTo(_hourStartText()) < 0;
+    return false;
+  }
+
+  List<TaskStep> _previewTasks(DateTime day) {
+// the tasks to show in the box of this day. done tasks are never shown.
+// tasks that are not late come first, then the late ones. each group is in time order.
+// ex. today at 20:30: 20:00 and later first, then the earlier tasks that were not finished.
+    final list = (_tasksByDate[_dateKey(day)] ?? [])
+        .where((t) => !_doneIds.contains(t.taskId))
+        .toList()
+      ..sort((a, b) => a.time.compareTo(b.time));
+// all tasks of the day that are not done, in time order.
+    final upcoming = list.where((t) => !_isMissed(day, t));
+    final missed = list.where((t) => _isMissed(day, t));
+    return [...upcoming, ...missed];
+// put the tasks that are not late first, so they are seen even when the box is small.
+  }
+
+  Widget _buildPreview(DateTime day) {
+// the small task list inside the box of a day. it shows as many lines as fit in the box.
+    final tasks = _previewTasks(day);
+    if (tasks.isEmpty) return const SizedBox.shrink();
+// no tasks to show, so show nothing.
+    const lineHeight = 14.0;
+// the height of one line.
+    return LayoutBuilder(
+// LayoutBuilder tells us how much space the box has. (flutter library)
+      builder: (context, constraints) {
+        final fit = (constraints.maxHeight / lineHeight).floor();
+// how many lines fit in the space left in the box.
+        if (fit <= 0) return const SizedBox.shrink();
+        final showMore = tasks.length > fit;
+// true if not all tasks fit.
+        final shown = showMore ? fit - 1 : tasks.length;
+// if not all fit, keep the last line for the +N more text.
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final t in tasks.take(shown))
+                SizedBox(
+                  width: double.infinity,
+                  height: lineHeight,
+                  child: Text(
+                    '${t.time} ${t.title}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: _isMissed(day, t) ? Colors.grey : Colors.black,
+                    ),
+// a late task uses grey text. a task that is not late uses black text.
+                  ),
+                ),
+// one line for each task, like 20:30 Laundry. if it is too long, the end becomes ...
+              if (showMore)
+                SizedBox(
+                  height: lineHeight,
+                  child: Text(
+                    '+${tasks.length - shown} more',
+                    style: const TextStyle(fontSize: 10, color: Colors.grey),
+                  ),
+                ),
+// how many tasks did not fit.
+            ],
+          ),
+        );
+      },
+    );
   }
 
   void nextMonth() {
@@ -135,6 +230,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
     final isPast = _dateOnly(selectedDate)
         .isBefore(_dateOnly(DateTime.now()));
+// true if the day is before today. it only changes the title text. past days can still add, edit and delete tasks.
 
     final titleController = TextEditingController();
 
@@ -411,9 +507,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                   'Other',
                             ),
                             leading: Text(task.time),
-                            trailing: isPast
-                                ? null
-                                : Row(
+                            trailing: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       TextButton(
@@ -455,7 +549,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           );
                         }),
 
-                      if (!isPast) ...[
+                      ...[
                         const Divider(height: 24),
 
                         TextField(
@@ -552,8 +646,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   child: const Text('Close'),
                 ),
 
-                if (!isPast)
-                  ElevatedButton(
+                ElevatedButton(
                     onPressed: isSaving ||
                             editingTaskIndex != null
                         ? null
@@ -677,6 +770,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 gridDelegate:
                     const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 7,
+                  childAspectRatio: 0.6,
+// each box is taller than it is wide, so there is room for the task preview.
                 ),
                 itemCount: startingWeekday + daysInMonth,
                 itemBuilder: (context, index) {
@@ -692,37 +787,43 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       month.month == today.month &&
                       month.year == today.year;
 
-                  return Center(
-                    child: InkWell(
-                      onTap: () {
-                        final selectedDate = DateTime(
-                          month.year,
-                          month.month,
-                          day,
-                        );
+                  return InkWell(
+                    onTap: () {
+                      final selectedDate = DateTime(
+                        month.year,
+                        month.month,
+                        day,
+                      );
 
-                        _showDayDialog(selectedDate);
-                      },
-                      customBorder: const CircleBorder(),
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: isToday
-                              ? Theme.of(context)
-                                  .colorScheme
-                                  .primary
-                              : Colors.transparent,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Text(
-                          '$day',
-                          style: TextStyle(
+                      _showDayDialog(selectedDate);
+                    },
+// the whole box can be tapped to open the day popup.
+                    borderRadius: BorderRadius.circular(8),
+                    child: Column(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
                             color: isToday
-                                ? Colors.white
-                                : Colors.black,
+                                ? Theme.of(context)
+                                    .colorScheme
+                                    .primary
+                                : Colors.transparent,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Text(
+                            '$day',
+                            style: TextStyle(
+                              color: isToday
+                                  ? Colors.white
+                                  : Colors.black,
+                            ),
                           ),
                         ),
-                      ),
+// the day number at the top of the box.
+                        Expanded(child: _buildPreview(DateTime(month.year, month.month, day))),
+// the task preview in the space under the number. every day has it.
+                      ],
                     ),
                   );
                 },

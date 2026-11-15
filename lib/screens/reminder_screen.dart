@@ -20,9 +20,9 @@ class ReminderScreen extends StatefulWidget {
 }
 
 class _ReminderScreenState extends State<ReminderScreen> {
-  static const Color sage = Color(0xFF8A9A86);
   static const Color ink = Color(0xFF2C302E);
-// same color names as the focus screen. sage is the background, ink is the text.
+// same color name as the focus screen. ink is the text color.
+// the background and the ring use the app color from the settings, so they change when the user changes the app color.
 
   // length of timer duration (specified by the user in settings)
   static Duration _total = Duration(minutes: 10); // make this dynamic
@@ -41,9 +41,9 @@ class _ReminderScreenState extends State<ReminderScreen> {
 // runs once when this screen is made.
     super.initState();
     _remaining = _total;
-// start with the full 30 minutes left.
+// start with the full waiting time left.
     NotificationService.scheduleReminder(taskTitle: widget.taskTitle, after: _total);
-// ask the phone to show a notification after 30 minutes. the phone keeps this even if the app is closed.
+// ask the phone to show a notification when the waiting time is over. the phone keeps this even if the app is closed.
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
 // run the code inside the braces every second.
       if (_finished) return;
@@ -221,8 +221,8 @@ void _showDurationDialog() {
 // make the ring ends round.
                     backgroundColor: Colors.white.withAlpha(120),
 // the color of the empty part of the ring: see-through white.
-                    valueColor: const AlwaysStoppedAnimation<Color>(sage),
-// the color of the filled part of the ring: sage green.
+                    valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).colorScheme.primary),
+// the color of the filled part of the ring: the app color, the same as the background. it changes when the user changes the app color in settings.
                   ),
                 ),
                 Text(

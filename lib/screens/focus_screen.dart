@@ -50,6 +50,18 @@ class _FocusScreenState extends State<FocusScreen> {
   final List<TaskStep> _steps = [];
 // today's tasks. it starts empty, and _loadToday fills it from the database.
 
+  bool _loading = true;
+// true while the tasks are being read from the database. it starts as true.
+
+  String? _loadError;
+// the error message if reading failed. null means there was no error.
+
+  bool _retried = false;
+// true after we tried loading one more time. the second try happens only once.
+
+  final List<Map<String, Object?>> _leftover = [];
+// tasks from past days that are not done yet. they are shown in the Still on your list row.
+
   final ScrollController _scroll = ScrollController();
 // remote controller for scrolling the upcoming tasks list. The scroll bar and the list must use the same controller to move together.
 
@@ -98,24 +110,36 @@ class _FocusScreenState extends State<FocusScreen> {
   }
 
   Future<void> _loadToday() async {
-// reads the tasks that are not done yet, and keeps only today's tasks.
-    final rows = await TaskMethods.getTasksForUser(widget.userId, isCompleted: false);
+// reads the tasks that are not done yet. today's tasks go in _steps, and tasks from past days go in _leftover.
+    List<Map<String, Object?>> rows;
+    try {
+      rows = await TaskMethods.getTasksForUser(widget.userId, isCompleted: false);
 // all tasks of this user that are not done. they come in time order.
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadError = '$error';
+      });
+// reading failed. stop the loading circle and remember the error, so the screen can show Try again.
+      return;
+    }
     final now = DateTime.now();
+    final startOfToday = DateTime(now.year, now.month, now.day);
+// today at 00:00. a task before this time is from a past day.
     final today = <TaskStep>[];
+    final leftover = <Map<String, Object?>>[];
     for (final row in rows) {
       final dt = DateTime.parse(row['task_datetime'] as String);
 // the date and time of the task.
+      if (dt.isBefore(startOfToday)) {
+        leftover.add(row);
+        continue;
+      }
+// a task from a past day that is not done. keep it for the Still on your list row.
       if (dt.year != now.year || dt.month != now.month || dt.day != now.day) continue;
-// skip the task if it is not today.
-      final rawType = row['task_type'] as String? ?? 'other';
-      today.add(TaskStep(
-        taskId: row['id'] as String,
-        time: '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}',
-        title: row['title'] as String,
-        category: categories.contains(rawType) ? rawType : 'other',
-// old tasks have assignment. it is not in our list, so use other.
-      ));
+// skip the task if it is a future day.
+      today.add(_stepFromRow(row, dt));
     }
     if (!mounted) return;
 // if the screen closed while waiting, do nothing.
@@ -123,9 +147,84 @@ class _FocusScreenState extends State<FocusScreen> {
       _steps
         ..clear()
         ..addAll(today);
+      _leftover
+        ..clear()
+        ..addAll(leftover.reversed);
       _index = 0;
+      _loading = false;
+      _loadError = null;
     });
-// put today's tasks in the list and start from the first one.
+// put today's tasks in the list and start from the first one. the leftover tasks are newest first.
+// loading is over and there is no error.
+
+    if (rows.isEmpty && !_retried) {
+      _retried = true;
+      Future.delayed(const Duration(seconds: 2), () {
+        if (mounted) _loadToday();
+      });
+    }
+// right after the app starts, the database may not be ready yet, so it can give 0 tasks.
+// if we got 0 tasks the first time, read again once after 2 seconds.
+  }
+
+  void _retry() {
+// runs when the Try again button is pressed.
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+// show the loading circle again.
+    _loadToday();
+  }
+
+  TaskStep _stepFromRow(Map<String, Object?> row, DateTime dt) {
+// makes one task card from one database row.
+    final rawType = row['task_type'] as String? ?? 'other';
+    return TaskStep(
+      taskId: row['id'] as String,
+      time: '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}',
+      title: row['title'] as String,
+      category: categories.contains(rawType) ? rawType : 'other',
+// old tasks have assignment. it is not in our list, so use other.
+    );
+  }
+
+  Future<void> _moveTask(Map<String, Object?> row, DateTime newTime) async {
+// moves a task from a past day to the day and time the user picked.
+    await TaskMethods.updateTask(
+      id: row['id'] as String,
+      title: row['title'] as String,
+      taskDateTime: newTime,
+      taskType: row['task_type'] as String? ?? 'other',
+      isCompleted: false,
+      syncStatus: 'pending',
+    );
+// save the new day and time in the database.
+    if (!mounted) return;
+    final now = DateTime.now();
+    final isToday = newTime.year == now.year && newTime.month == now.month && newTime.day == now.day;
+// true if the user picked today.
+    if (!isToday) {
+      setState(() => _leftover.remove(row));
+      return;
+    }
+// another day: only take it off the leftover list. the calendar shows it on that day.
+    final step = _stepFromRow(row, newTime);
+    var pos = _steps.length;
+// where to put the task. it starts at the end of the list.
+    for (var i = _index + 1; i < _steps.length; i++) {
+      if (_steps[i].time.compareTo(step.time) > 0) {
+        pos = i;
+        break;
+      }
+    }
+// look only after the current task, and find the first task that is later. the new task goes before it.
+// so the list stays in time order, and the current task does not change.
+    setState(() {
+      _leftover.remove(row);
+      _steps.insert(pos, step);
+    });
+// today: take it off the leftover list, and put it in today's list.
   }
 
   void _tick() {
@@ -187,7 +286,7 @@ class _FocusScreenState extends State<FocusScreen> {
   }
 
   void _simplify() {
-// runs when the Make it easier button is pressed. At the end of the ladder, the same button becomes Skip for now.
+// runs when the Make it easier button is pressed. At the end of the ladder, the same button becomes Try again later.
     final current = _current;
 // the current task.
     if (current == null) return;
@@ -195,8 +294,8 @@ class _FocusScreenState extends State<FocusScreen> {
 
     if (atLadderEnd(current.category, current.level)) {
 // if it reached the end of the ladder (no easier step left)
-      setState(() => _index++);
-// skip this task and move on to the next one. (the progress bar fills one step for now)
+      _remindLater();
+// open the reminder screen, the same as the Set reminder button. the task is not done, so it stays here.
       return;
 // finish here. the code below doesn't run.
     }
@@ -249,6 +348,8 @@ class _FocusScreenState extends State<FocusScreen> {
               const SizedBox(height: 18),
               _buildUpcoming(),
 // upcoming 2 tasks. If there are no upcoming tasks, it shows nothing (an empty box).
+              _buildLeftover(),
+// the Still on your list row. it shows only when there are tasks from past days.
               const Spacer(),
 // Spacer: takes all the leftover space, so it pushes the buttons down to the very bottom.
               _buildActions(current),
@@ -326,13 +427,8 @@ class _FocusScreenState extends State<FocusScreen> {
         ],
       ),
       child: current == null
-// what goes inside: if there is no task (all done), the text below. if there is one, the Column after the : .
-          ? const Text(
-              "You're all done for today",
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: ink),
-// center aligned, size 24, bold, ink color.
-            )
+// what goes inside: if there is no task, _buildEmptyMessage. if there is one, the Column after the : .
+          ? _buildEmptyMessage()
           : Column(
               children: [
                 Text(
@@ -375,6 +471,35 @@ class _FocusScreenState extends State<FocusScreen> {
               ],
             ),
     );
+  }
+
+  Widget _buildEmptyMessage() {
+// what the panel shows when there is no current task. it is different for loading, error, no tasks, and all done.
+    const big = TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: ink);
+// center aligned, size 24, bold, ink color.
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+// still reading the database, so show a loading circle.
+    }
+    if (_loadError != null) {
+      return Column(
+        children: [
+          const Text("Couldn't load your tasks.", textAlign: TextAlign.center, style: big),
+          const SizedBox(height: 12),
+          TextButton(
+            onPressed: _retry,
+            child: const Text('Try again', style: TextStyle(fontSize: 18)),
+          ),
+        ],
+      );
+// reading failed. show a message and a button to read again.
+    }
+    if (_steps.isEmpty) {
+      return const Text('Nothing planned for today', textAlign: TextAlign.center, style: big);
+// there were no tasks for today from the start.
+    }
+    return const Text("You're all done for today", textAlign: TextAlign.center, style: big);
+// there were tasks, and they are all done.
   }
 
   // Shows only the next 2 steps; scroll to see more. Centered text.
@@ -454,6 +579,111 @@ class _FocusScreenState extends State<FocusScreen> {
     );
   }
 
+  Widget _buildLeftover() {
+// the small row that says how many tasks from past days are left. tap it to see them.
+    if (_leftover.isEmpty) return const SizedBox.shrink();
+// if there are none, show nothing.
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Center(
+        child: TextButton(
+          onPressed: _showLeftoverSheet,
+          style: TextButton.styleFrom(foregroundColor: Colors.white),
+          child: Text(
+            'Still on your list (${_leftover.length})',
+            style: const TextStyle(fontSize: 16, decoration: TextDecoration.underline, decorationColor: Colors.white),
+          ),
+// white text with a line under it, so it looks like something to tap.
+        ),
+      ),
+    );
+  }
+
+  void _showLeftoverSheet() {
+// opens a window from the bottom with the tasks from past days.
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+// a small bar at the top. the user can pull it down to close the window.
+      builder: (sheetContext) => StatefulBuilder(
+// StatefulBuilder lets this window draw itself again when a task is moved.
+        builder: (sheetContext, setSheetState) {
+          return SafeArea(
+            child: ListView(
+              shrinkWrap: true,
+// the window is only as tall as what is inside.
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              children: [
+                const Text('Still on your list',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: ink)),
+                const SizedBox(height: 4),
+                Text('Pick a new day and time to move this task',
+                    style: TextStyle(fontSize: 16, color: ink.withAlpha(153))),
+                const SizedBox(height: 12),
+                for (final row in List.of(_leftover)) _buildLeftoverRow(row, sheetContext, setSheetState),
+// one row for each task. List.of makes a copy, so the list can change while we draw.
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildLeftoverRow(Map<String, Object?> row, BuildContext sheetContext, StateSetter setSheetState) {
+// one task row in the window: date + title + Move button.
+    final dt = DateTime.parse(row['task_datetime'] as String);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Text('${dt.month}/${dt.day}', style: TextStyle(fontSize: 16, color: ink.withAlpha(153))),
+// the date of the task, like 11/12.
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(row['title'] as String, style: const TextStyle(fontSize: 18, color: ink)),
+          ),
+          TextButton(
+            onPressed: () async {
+              final now = DateTime.now();
+              final pickedDay = await showDatePicker(
+                context: sheetContext,
+                initialDate: now,
+                firstDate: DateTime(now.year, now.month, now.day),
+                lastDate: now.add(const Duration(days: 365)),
+              );
+// ask the user which day. it starts at today, and only today or later can be picked. (flutter library)
+              if (pickedDay == null || !sheetContext.mounted) return;
+// the user pressed Cancel, so do not move the task.
+              final pickedTime = await showTimePicker(
+                context: sheetContext,
+                initialTime: TimeOfDay.now(),
+              );
+// ask the user what time. it starts at the time now. (flutter library)
+              if (pickedTime == null) return;
+// the user pressed Cancel, so do not move the task.
+              await _moveTask(
+                row,
+                DateTime(pickedDay.year, pickedDay.month, pickedDay.day, pickedTime.hour, pickedTime.minute),
+              );
+// move this task to the picked day and time.
+              if (!sheetContext.mounted) return;
+// if the window was closed while waiting, do nothing.
+              if (_leftover.isEmpty) {
+                Navigator.of(sheetContext).pop();
+// no tasks left, so close the window.
+              } else {
+                setSheetState(() {});
+// draw the window again without the moved task.
+              }
+            },
+            child: const Text('Move', style: TextStyle(fontSize: 16)),
+          ),
+        ],
+      ),
+    );
+  }
+
   // Bottom buttons
   Widget _buildActions(TaskStep? current) {
 // makes the 3 buttons. It gets the current task card (current) and finds out whether there is a task / whether it's the end of the ladder.
@@ -493,8 +723,8 @@ class _FocusScreenState extends State<FocusScreen> {
             Expanded(child: _secondaryButton('Set reminder', enabled ? _remindLater : null)),
 // Expanded: each takes the same share of the width. the first small button.
             const SizedBox(width: 10),
-            Expanded(child: _secondaryButton(atEnd ? 'Skip for now' : 'Make it easier', enabled ? _simplify : null)),
-// the second small button. At the end of the ladder the text changes to "Skip for now", if not it's "Make it easier". Both run _simplify when pressed.
+            Expanded(child: _secondaryButton(atEnd ? 'Try again later' : 'Make it easier', enabled ? _simplify : null)),
+// the second small button. At the end of the ladder the text changes to "Try again later", if not it's "Make it easier". Both run _simplify when pressed.
           ],
         ),
       ],
