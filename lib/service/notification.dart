@@ -63,7 +63,7 @@ class NotificationService {
         android: AndroidNotificationDetails(
           'reminder_channel',
           'Reminders',
-          channelDescription: 'Gentle reminders to start your task',
+          channelDescription: 'Reminders to start your task',
           importance: Importance.high,
           priority: Priority.high,
         ),
@@ -72,7 +72,7 @@ class NotificationService {
 // how it looks. importance high makes it pop up and make a sound.
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
 // inexact means the phone may show it a few minutes late to save battery, but it needs no special permission.
-// for an exact time, use exactAllowWhileIdle. then the user must allow exact alarms in Android settings.
+// for an exact time, use exactAllowWhileIdle. then the user must allow exact alarms in android settings.
     );
   }
 
